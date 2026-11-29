@@ -309,7 +309,29 @@ async function lookupWord(raw) {
   const key = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
   if (!key) return null;
   if (wordCache[key]) return wordCache[key];
+  // 1) Ask Qwen through our own backend first - short, accurate Chinese meaning.
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(CFG.API + '/ai/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ word: key }),
+      signal: ctl.signal
+    });
+    clearTimeout(timer);
+    if (r.ok) {
+      const j = await r.json();
+      const t = cleanTrans(j && j.meaning);
+      if (t && /[\u4e00-\u9fff]/.test(t)) {
+        saveWordMean(key, t);
+        return t;
+      }
+    }
+  } catch (e) {}
+  // 2) Built-in dictionary for common words (instant, works even if the API is down).
   if (LOCAL_DICT[key]) { saveWordMean(key, LOCAL_DICT[key]); return LOCAL_DICT[key]; }
+  // 3) Public translation services as a last resort.
   const sources = [
     'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(key) + '&langpair=en%7Czh-CN',
     'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(key)
