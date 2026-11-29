@@ -89,6 +89,16 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .draft-input{font-size:15px;min-height:64px}
   .mic-toggle-btn,.draft-confirm{min-height:44px;padding:9px 14px;font-size:14px}
 }
+
+/* Tap a word to see its Chinese meaning */
+.bubble-body .w{cursor:pointer;border-bottom:1px dotted rgba(31,111,107,.65);border-radius:2px;padding:0 1px;transition:background .12s,color .12s}
+.bubble-body .w:hover{background:rgba(240,180,41,.35)}
+.bubble-body .w.active{background:var(--sun);color:var(--ink)}
+#wordTip{position:fixed;z-index:9999;max-width:min(320px,calc(100vw - 20px));min-width:150px;background:#fff;color:var(--ink);border:2px solid var(--teal);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.22);padding:10px 12px;font-size:15px;line-height:1.4}
+#wordTip .wt-word{font-weight:bold;color:var(--teal);font-size:17px;margin-bottom:3px}
+#wordTip .wt-mean{font-size:16px;word-break:break-word}
+#wordTip .wt-mean.loading{color:#6b7c79;font-style:italic;font-size:14px}
+#wordTip .wt-hint{font-size:12px;color:#6b7c79;margin-top:6px}
 </style>
 </head>
 <body>
@@ -214,6 +224,171 @@ try { scores = JSON.parse(localStorage.getItem('uc_scores') || '{}'); } catch (e
 
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- tap a spoken word to see its Chinese meaning ----------
+const WORD_CACHE_KEY = 'uc_word_mean_v1';
+let wordCache = {};
+try { wordCache = JSON.parse(localStorage.getItem(WORD_CACHE_KEY) || '{}') || {}; } catch (e) {}
+const LOCAL_DICT = {
+  delicious:'美味的',tasty:'好吃的',yummy:'好吃的',beautiful:'美丽的',pretty:'漂亮的',cute:'可爱的',
+  happy:'开心的',sad:'难过的',angry:'生气的',tired:'疲惫的',hungry:'饥饿的',thirsty:'口渴的',
+  big:'大的',small:'小的',large:'大的',little:'小的',long:'长的',short:'短的',tall:'高的',
+  good:'好的',bad:'坏的',great:'很棒的',nice:'很好的',hot:'热的；辣的',cold:'冷的',
+  warm:'温暖的',cool:'凉爽的',fast:'快的',slow:'慢的',quick:'迅速的',old:'老的；旧的',
+  new:'新的',young:'年轻的',strong:'强壮的',weak:'虚弱的',funny:'有趣的',boring:'无聊的',
+  interesting:'有趣的',exciting:'令人兴奋的',smart:'聪明的',clever:'聪明的',kind:'善良的',
+  friendly:'友好的',polite:'礼貌的',honest:'诚实的',brave:'勇敢的',shy:'害羞的',lucky:'幸运的',
+  rich:'富有的',poor:'贫穷的',expensive:'昂贵的',cheap:'便宜的',sweet:'甜的',sour:'酸的',
+  salty:'咸的',spicy:'辣的',fresh:'新鲜的',clean:'干净的',dirty:'脏的',quiet:'安静的',
+  noisy:'吵闹的',bright:'明亮的',dark:'黑暗的',easy:'容易的',difficult:'困难的',
+  important:'重要的',useful:'有用的',helpful:'有帮助的',careful:'小心的',healthy:'健康的',
+  worried:'担心的',nervous:'紧张的',excited:'兴奋的',surprised:'惊讶的',proud:'自豪的',
+  sleepy:'困倦的',ready:'准备好的',heavy:'重的',light:'轻的',thick:'厚的',thin:'薄的',
+  elephant:'大象',giraffe:'长颈鹿',crocodile:'鳄鱼',dolphin:'海豚',penguin:'企鹅',
+  kangaroo:'袋鼠',panda:'熊猫',tiger:'老虎',lion:'狮子',monkey:'猴子',rabbit:'兔子',
+  turtle:'乌龟',whale:'鲸鱼',shark:'鲨鱼',butterfly:'蝴蝶',bee:'蜜蜂',owl:'猫头鹰',
+  apple:'苹果',banana:'香蕉',orange:'橙子',bread:'面包',rice:'米饭',noodle:'面条',
+  cheese:'奶酪',butter:'黄油',strawberry:'草莓',watermelon:'西瓜',grape:'葡萄',lemon:'柠檬',
+  mango:'芒果',peach:'桃子',pear:'梨',chocolate:'巧克力',biscuit:'饼干',sandwich:'三明治',
+  hamburger:'汉堡包',pizza:'比萨',salad:'沙拉',soup:'汤',coffee:'咖啡',juice:'果汁',
+  milk:'牛奶',water:'水',egg:'鸡蛋',tomato:'西红柿',potato:'土豆',carrot:'胡萝卜',
+  cucumber:'黄瓜',onion:'洋葱',umbrella:'雨伞',key:'钥匙',computer:'电脑',phone:'电话',
+  camera:'相机',clock:'时钟',watch:'手表',book:'书',pencil:'铅笔',ruler:'尺子',
+  eraser:'橡皮',desk:'书桌',chair:'椅子',door:'门',window:'窗户',bed:'床',sofa:'沙发',
+  kitchen:'厨房',bathroom:'浴室',bedroom:'卧室',garden:'花园',hospital:'医院',
+  restaurant:'餐厅',school:'学校',library:'图书馆',playground:'操场',airport:'机场',
+  station:'车站',bridge:'桥',mountain:'山',river:'河流',lake:'湖',sea:'海',beach:'海滩',
+  forest:'森林',farm:'农场',village:'村庄',city:'城市',country:'国家',
+  run:'跑',walk:'走',jump:'跳',swim:'游泳',fly:'飞',eat:'吃',drink:'喝',sleep:'睡觉',
+  read:'阅读',write:'写',speak:'说',listen:'听',look:'看',see:'看见',play:'玩',
+  work:'工作',study:'学习',learn:'学习',teach:'教',help:'帮助',give:'给',take:'拿',
+  make:'制作',buy:'买',open:'打开',close:'关闭',start:'开始',stop:'停止',finish:'完成',
+  find:'找到',lose:'丢失',win:'赢',love:'爱',like:'喜欢',hate:'讨厌',want:'想要',
+  need:'需要',know:'知道',think:'认为',feel:'感觉',remember:'记得',forget:'忘记',
+  understand:'理解',believe:'相信',hope:'希望',wait:'等待',meet:'遇见',drive:'开车',
+  ride:'骑',climb:'爬',wash:'洗',clean:'打扫',cook:'做饭',cut:'切',break:'打破',
+  fix:'修理',build:'建造',grow:'生长',choose:'选择',decide:'决定',share:'分享',
+  invite:'邀请',visit:'拜访',travel:'旅行',return:'返回',live:'居住',
+  very:'非常',really:'真正地',always:'总是',often:'经常',sometimes:'有时',never:'从不',
+  usually:'通常',quickly:'快速地',slowly:'慢慢地',suddenly:'突然',finally:'最后',
+  maybe:'也许',today:'今天',tomorrow:'明天',yesterday:'昨天',morning:'早晨',
+  afternoon:'下午',evening:'傍晚',night:'夜晚',week:'星期',month:'月份',year:'年',
+  hour:'小时',minute:'分钟',friend:'朋友',family:'家庭',teacher:'老师',student:'学生',
+  doctor:'医生',nurse:'护士',driver:'司机',farmer:'农民',police:'警察',thing:'东西',
+  people:'人们',place:'地方',time:'时间',day:'天',question:'问题',answer:'答案',
+  reason:'原因',idea:'主意',story:'故事',song:'歌曲',game:'游戏',toy:'玩具',ball:'球',
+  gift:'礼物',prize:'奖品',movie:'电影',music:'音乐',photo:'照片',picture:'图片',
+  color:'颜色',shape:'形状',size:'尺寸',number:'数字',word:'单词',sentence:'句子',
+  left:'左边',right:'右边',front:'前面',back:'后面',top:'顶部',bottom:'底部',
+  inside:'里面',outside:'外面',near:'附近',far:'远的',first:'第一',last:'最后',
+  next:'下一个',same:'相同的',different:'不同的',special:'特别的'
+};
+const WORD_RE = /[A-Za-z]+(?:['\u2019\-][A-Za-z]+)*/g;
+function wordTokens(text) {
+  const s = String(text == null ? '' : text);
+  let html = '', last = 0, m;
+  WORD_RE.lastIndex = 0;
+  while ((m = WORD_RE.exec(s)) !== null) {
+    html += esc(s.slice(last, m.index));
+    html += '<span class="w" data-w="' + esc(m[0].toLowerCase()) + '" title="Tap for Chinese meaning">' + esc(m[0]) + '</span>';
+    last = m.index + m[0].length;
+  }
+  return html + esc(s.slice(last));
+}
+function saveWordMean(key, mean) {
+  wordCache[key] = mean;
+  try { localStorage.setItem(WORD_CACHE_KEY, JSON.stringify(wordCache)); } catch (e) {}
+}
+function cleanTrans(t) {
+  if (!t) return '';
+  const d = document.createElement('div');
+  d.innerHTML = String(t);
+  return (d.textContent || '').trim();
+}
+async function lookupWord(raw) {
+  const key = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!key) return null;
+  if (wordCache[key]) return wordCache[key];
+  if (LOCAL_DICT[key]) { saveWordMean(key, LOCAL_DICT[key]); return LOCAL_DICT[key]; }
+  const sources = [
+    'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(key) + '&langpair=en%7Czh-CN',
+    'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(key)
+  ];
+  for (const url of sources) {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(url, { signal: ctl.signal });
+      clearTimeout(timer);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const rawMean = url.indexOf('mymemory') >= 0
+        ? (j && j.responseData && j.responseData.translatedText)
+        : (j && j[0] && j[0][0] && j[0][0][0]);
+      const t = cleanTrans(rawMean);
+      if (t && t.toLowerCase() !== key && /[\u4e00-\u9fff]/.test(t)) {
+        saveWordMean(key, t);
+        return t;
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+let wordTipEl = null, wordTipToken = null, wordTipSeq = 0;
+function hideWordTip() {
+  wordTipSeq++;
+  if (wordTipEl) { wordTipEl.remove(); wordTipEl = null; }
+  if (wordTipToken) { wordTipToken.classList.remove('active'); wordTipToken = null; }
+}
+function showWordTip(token, word) {
+  hideWordTip();
+  const seq = wordTipSeq;
+  wordTipToken = token;
+  token.classList.add('active');
+  const tip = document.createElement('div');
+  tip.id = 'wordTip';
+  tip.innerHTML = '<div class="wt-word">' + esc(word) + '</div><div class="wt-mean loading">Looking up...</div>';
+  document.body.appendChild(tip);
+  wordTipEl = tip;
+  const rect = token.getBoundingClientRect();
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - tw / 2;
+  left = Math.max(8, Math.min(window.innerWidth - tw - 8, left));
+  let top = rect.bottom + 8;
+  if (top + th > window.innerHeight - 8) top = Math.max(8, rect.top - th - 8);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+  (async () => {
+    const mean = await lookupWord(word);
+    if (seq !== wordTipSeq || wordTipEl !== tip) return;
+    const box = tip.querySelector('.wt-mean');
+    box.className = 'wt-mean';
+    if (mean) {
+      box.textContent = mean;
+    } else {
+      box.textContent = 'Translation unavailable';
+      const hint = document.createElement('div');
+      hint.className = 'wt-hint';
+      hint.textContent = 'Tap the word again to retry.';
+      tip.appendChild(hint);
+    }
+  })();
+}
+$('main').addEventListener('click', ev => {
+  const t = ev.target.closest && ev.target.closest('.w[data-w]');
+  if (!t) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  showWordTip(t, t.dataset.w);
+});
+document.addEventListener('click', ev => {
+  if (!wordTipEl) return;
+  if (wordTipEl.contains(ev.target)) return;
+  if (ev.target.closest && ev.target.closest('.w[data-w]')) return;
+  hideWordTip();
+});
+window.addEventListener('scroll', hideWordTip, { passive: true });
+window.addEventListener('resize', hideWordTip);
 async function post(path, body) {
   const r = await fetch(CFG.API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
@@ -321,7 +496,7 @@ function playerBoard(activeName, phaseLabel) {
       return '<div class="slot-cell' + (!p.alive ? ' out' : '') + '">' +
         '<div class="bubble ' + (rowKind === 'vote' ? 'vote' : 'clue') + '">' +
         '<div class="bubble-tag">' + (rowKind === 'vote' ? 'Vote' : 'Clue') + '</div>' +
-        '<span class="bubble-body">' + esc(existingCell.text) + '</span>' +
+        '<span class="bubble-body">' + wordTokens(existingCell.text) + '</span>' +
         ampHtml(existingCell.histIdx) +
         '</div></div>';
     }
@@ -587,7 +762,7 @@ function humanSpeak(title, phaseLabel, playerObj, round, kind, topActionHtml) {
               await startRec();
               activeDraft.recording = true;
               syncMicUi();
-              setHint('Recording... tap Stop when finished.');
+              setHint('Recording... tap Stop when finished. New speech will be added to your text.');
             } else {
               activeDraft.recording = false;
               syncMicUi();
@@ -599,13 +774,17 @@ function humanSpeak(title, phaseLabel, playerObj, round, kind, topActionHtml) {
                 const r = await post('/asr', { audio_base64: await wavB64(blob) });
                 const heard = (r.text || '').trim();
                 if (heard) {
-                  activeDraft.text = heard;
                   const curBox = $('draftBox');
-                  if (curBox) curBox.value = heard;
-                  if (containsForbiddenWord(heard, [playerObj.word])) {
+                  const prior = (curBox ? curBox.value : (activeDraft ? activeDraft.text : '')).trim();
+                  const merged = prior ? (prior + ' ' + heard) : heard;
+                  activeDraft.text = merged;
+                  if (curBox) curBox.value = merged;
+                  if (containsForbiddenWord(merged, [playerObj.word])) {
                     setHint('Do not say your secret word! Edit before confirming.', true);
                   } else {
-                    setHint('Check your text in the bubble, then tap Confirm.');
+                    setHint(prior
+                      ? 'Added to your statement. Tap Speak again to add more, or clear the box to re-record.'
+                      : 'Check your text in the bubble, then tap Confirm.');
                   }
                 } else {
                   setHint('Nothing heard. Tap Speak again or type.', true);
@@ -644,7 +823,7 @@ function humanSpeak(title, phaseLabel, playerObj, round, kind, topActionHtml) {
       }
     }
 
-    view(boardScreen(title, topActionHtml || '', playerObj.name, phaseLabel, 'Tap Speak to record (tap Stop to finish), or type in your bubble.'));
+    view(boardScreen(title, topActionHtml || '', playerObj.name, phaseLabel, 'Tap Speak to record; speak again to add more (clear the box to re-record), or type in your bubble.'));
     wireControls();
   });
 }
