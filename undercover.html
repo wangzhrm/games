@@ -1120,6 +1120,10 @@ async function vote(cands, round, second) {
   const tally = {};
   const phase = (second ? 'Round ' + round + ' · Second Vote' : 'Round ' + round + ' · Voting');
   cands.forEach(c => tally[c.name] = 0);
+  // Allow only 1-2 AI voters per round to use a short, general reason; the rest must be specific.
+  const aiVoters = alive().filter(p => p.ai);
+  const vagueCount = aiVoters.length > 2 ? (Math.random() < 0.5 ? 1 : 2) : (aiVoters.length === 2 ? 1 : 0);
+  const vagueSet = new Set(shuffle(aiVoters.map(p => p.name)).slice(0, vagueCount));
   for (const v of alive()) {
     const opts = cands.filter(c => c !== v); if (!opts.length) continue;
     let target;
@@ -1132,17 +1136,14 @@ async function vote(cands, round, second) {
         level: cfg.difficulty,
         grade: cfg.difficulty,
         history: hist4ai(),
-        candidates: opts.map(o => ({ name: o.name, ai: o.ai }))
+        candidates: opts.map(o => ({ name: o.name, ai: o.ai })),
+        vague_allowed: vagueSet.has(v.name)
       });
+      // The backend already applies the low-grade "favor AI suspects" rule and
+      // regenerates the reason for the final target. Trust its target here so the
+      // statement always accuses the same player we vote for.
       const validNames = opts.map(o => o.name);
       target = validNames.includes(r.target) ? r.target : opts[Math.floor(Math.random() * opts.length)].name;
-      if (!v.under && LOW_GRADES.has(String(cfg.difficulty || '').toUpperCase())) {
-        const pickedObj = opts.find(o => o.name === target);
-        const aiAlts = opts.filter(o => o.name !== target && o.ai);
-        if (pickedObj && !pickedObj.ai && aiAlts.length && Math.random() < 0.55) {
-          target = aiAlts[Math.floor(Math.random() * aiAlts.length)].name;
-        }
-      }
       let reason = r.reason || '';
       if (containsForbiddenWord(reason, [v.word, S.cWord, S.uWord])) {
         reason = target + "'s clue seemed the least consistent with the group.";
