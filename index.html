@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Games</title>
+<style>
+:root {
+  --bg: #f5f5f7; --surface: #ffffff; --text: #1d1d1f; --muted: #6e6e73;
+  --accent: #4f46e5; --accent-text: #ffffff; --border: #d2d2d7; --tile: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111113; --surface: #1c1c1e; --text: #f5f5f7; --muted: #98989d;
+    --accent: #818cf8; --accent-text: #111113; --border: #38383a; --tile: #1c1c1e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111113; --surface: #1c1c1e; --text: #f5f5f7; --muted: #98989d;
+  --accent: #818cf8; --accent-text: #111113; --border: #38383a; --tile: #1c1c1e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg); color: var(--text);
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+h1 { font-size: 1.6rem; margin: 0 0 20px; text-align: center; }
+
+/* Game grid: every tile has the same width (1fr) and the same fixed height */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-auto-rows: 120px;
+  gap: 16px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.tile {
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px; text-align: center;
+  background: var(--tile); color: var(--text);
+  border: 1px solid var(--border); border-radius: 14px;
+  font-size: 1rem; font-weight: 600; text-decoration: none;
+  overflow: hidden; word-break: break-word;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.tile:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }
+
+/* Small dot, bottom-right */
+#dot {
+  position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 16px; height: 16px; border-radius: 50%; border: none; padding: 0;
+  background: var(--accent); cursor: pointer; opacity: .75;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+  transition: opacity .15s ease, transform .15s ease;
+}
+#dot:hover { opacity: 1; transform: scale(1.15); }
+#dot:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* Management panel */
+#overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4);
+  display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10;
+}
+#overlay.open { display: flex; }
+#panel {
+  width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+  background: var(--surface); color: var(--text);
+  border-radius: 16px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+}
+#panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+#panel-head h2 { font-size: 1.2rem; margin: 0; }
+.x {
+  background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; line-height: 1; padding: 4px;
+}
+.section-title { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 0 10px; }
+label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+input[type="text"], input[type="url"] {
+  width: 100%; padding: 10px 12px; font-size: 1rem;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg); color: var(--text);
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.btn {
+  padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: .9rem; cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn.danger { color: #dc2626; }
+.btn:hover { filter: brightness(.96); }
+.actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.err { color: #dc2626; font-size: .85rem; min-height: 1.1em; margin-top: 8px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.row:last-child { border-bottom: none; }
+.row-info { min-width: 0; }
+.row-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-url { font-size: .8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.none { color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<h1>My Games</h1>
+<div id="grid"></div>
+
+<button id="dot" aria-label="Manage games" title="Manage games"></button>
+
+<div id="overlay">
+  <div id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <div id="panel-head">
+      <h2 id="panel-title">Manage games</h2>
+      <button class="x" id="close" aria-label="Close">&times;</button>
+    </div>
+
+    <div id="form-title" class="section-title">Add a game</div>
+    <label for="name">Game name</label>
+    <input type="text" id="name" placeholder="e.g. Space Runner" maxlength="60">
+    <label for="url">Game URL</label>
+    <input type="url" id="url" placeholder="https://example.com/game">
+    <div class="err" id="err"></div>
+    <div class="actions">
+      <button class="btn" id="cancel" hidden>Cancel</button>
+      <button class="btn primary" id="save">Add game</button>
+    </div>
+
+    <div class="section-title">Your games</div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+const KEY = 'my-game-hub-v1';
+let games = [];
+let editingId = null;
+
+const $ = s => document.querySelector(s);
+const grid = $('#grid'), list = $('#list'), overlay = $('#overlay');
+const nameIn = $('#name'), urlIn = $('#url'), saveBtn = $('#save'), cancelBtn = $('#cancel');
+const formTitle = $('#form-title'), err = $('#err');
+
+function load() {
+  try { games = JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch (e) { games = []; }
+  if (!Array.isArray(games)) games = [];
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(games)); } catch (e) {}
+}
+
+function normalizeUrl(raw) {
+  let s = raw.trim();
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try {
+    const u = new URL(s);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+  } catch (e) { return null; }
+}
+
+function renderGrid() {
+  grid.replaceChildren();
+  if (!games.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'No games yet. Click the dot in the bottom-right corner to add one.';
+    grid.append(p);
+    return;
+  }
+  games.forEach(g => {
+    const a = document.createElement('a');
+    a.className = 'tile';
+    a.href = g.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = g.name;
+    a.title = g.name;
+    grid.append(a);
+  });
+}
+
+function renderList() {
+  list.replaceChildren();
+  if (!games.length) {
+    const p = document.createElement('p');
+    p.className = 'none';
+    p.textContent = 'No games saved yet.';
+    list.append(p);
+    return;
+  }
+  games.forEach(g => {
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const info = document.createElement('div');
+    info.className = 'row-info';
+    const n = document.createElement('div');
+    n.className = 'row-name';
+    n.textContent = g.name;
+    const u = document.createElement('div');
+    u.className = 'row-url';
+    u.textContent = g.url;
+    info.append(n, u);
+
+    const btns = document.createElement('div');
+    btns.className = 'row-btns';
+    const edit = document.createElement('button');
+    edit.className = 'btn';
+    edit.textContent = 'Edit';
+    edit.onclick = () => startEdit(g.id);
+    const del = document.createElement('button');
+    del.className = 'btn danger';
+    del.textContent = 'Delete';
+    del.onclick = () => removeGame(g.id);
+    btns.append(edit, del);
+
+    row.append(info, btns);
+    list.append(row);
+  });
+}
+
+function renderAll() {
+  renderGrid();
+  renderList();
+}
+
+function resetForm() {
+  editingId = null;
+  nameIn.value = '';
+  urlIn.value = '';
+  formTitle.textContent = 'Add a game';
+  saveBtn.textContent = 'Add game';
+  cancelBtn.hidden = true;
+  err.textContent = '';
+}
+
+function startEdit(id) {
+  const g = games.find(x => x.id === id);
+  if (!g) return;
+  editingId = id;
+  nameIn.value = g.name;
+  urlIn.value = g.url;
+  formTitle.textContent = 'Edit game';
+  saveBtn.textContent = 'Save changes';
+  cancelBtn.hidden = false;
+  err.textContent = '';
+  nameIn.focus();
+}
+
+function removeGame(id) {
+  const g = games.find(x => x.id === id);
+  if (!g) return;
+  if (!confirm(`Delete "${g.name}"?`)) return;
+  games = games.filter(x => x.id !== id);
+  if (editingId === id) resetForm();
+  persist();
+  renderAll();
+}
+
+saveBtn.onclick = () => {
+  const name = nameIn.value.trim();
+  const url = normalizeUrl(urlIn.value);
+  if (!name) { err.textContent = 'Please enter a game name.'; nameIn.focus(); return; }
+  if (!url) { err.textContent = 'Please enter a valid URL (e.g. https://...).'; urlIn.focus(); return; }
+
+  if (editingId) {
+    const g = games.find(x => x.id === editingId);
+    if (g) { g.name = name; g.url = url; }
+  } else {
+    games.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, url });
+  }
+  persist();
+  resetForm();
+  renderAll();
+};
+
+cancelBtn.onclick = resetForm;
+
+function openPanel() { overlay.classList.add('open'); resetForm(); nameIn.focus(); }
+function closePanel() { overlay.classList.remove('open'); resetForm(); }
+
+$('#dot').onclick = openPanel;
+$('#close').onclick = closePanel;
+overlay.addEventListener('click', e => { if (e.target === overlay) closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) closePanel(); });
+
+load();
+renderAll();
+</script>
+</body>
+</html>
