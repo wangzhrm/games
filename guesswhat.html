@@ -147,7 +147,7 @@ const CFG={
 const REST='https://'+CFG.TCB_ENV+'.api.tcloudbasegateway.com/v1/rdb/rest';
 const HEAD={'Authorization':'Bearer '+CFG.TCB_KEY,'Content-Type':'application/json'};
 const GR={all:'All grades','2a':'Grade 2 A','2b':'Grade 2 B','3a':'Grade 3 A','3b':'Grade 3 B','4a':'Grade 4 A','4b':'Grade 4 B','5a':'Grade 5 A'};
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector('#'+s);
 let KPS=[],QS=[],state={},rec=null,listening=false;
 
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
