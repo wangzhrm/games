@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guess What - English clue game</title>
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--ink:#222;--muted:#666;--line:#e3e6ee;
+  --blue:#3b6fd8;--blue-soft:#eaf1ff;--green:#2e9d5b;--green-soft:#e8f6ee;
+  --red:#c93c3c;--red-soft:#fdecec;--amber:#b7791f;--amber-soft:#fff5df;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:0 14px 40px}
+.topbar{max-width:920px;margin:0 auto;padding:18px 2px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:600;color:var(--blue)}
+.brand span{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.status{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.status.err{color:var(--red);border-color:var(--red)}
+.view{display:none;max-width:920px;margin:0 auto}
+.view.on{display:block}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:8px 0 16px}
+.hero h1{margin:0 0 6px;font-size:26px}
+.hero p{margin:4px 0;color:var(--muted)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+select,textarea,input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mode-card{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;cursor:pointer;transition:transform .15s,border-color .15s}
+.mode-card:hover{transform:translateY(-2px);border-color:var(--blue)}
+.mode-card b{display:block;font-size:17px;margin-bottom:6px;color:var(--blue)}
+.mode-card span{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);margin-bottom:10px}
+.tag.g{background:var(--green-soft);color:var(--green)}
+.history{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.history h3{margin:0 0 10px;font-size:14px}
+.hist-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.hist-row span:last-child{color:var(--muted)}
+.gamehead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:8px 0 12px;flex-wrap:wrap}
+.gamehead #modeTitle{font-size:17px;font-weight:600}
+.gamehead #subInfo{font-size:12px;color:var(--muted)}
+#scoreBox{font-size:13px;background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:6px 14px;white-space:nowrap}
+button{padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+button.ghost{background:transparent;color:var(--blue);border-color:var(--blue)}
+.secret{background:var(--green-soft);border:1px solid var(--green);color:var(--green);border-radius:var(--radius);padding:12px 16px;margin-bottom:12px;font-size:14px}
+.secret b{font-size:18px}
+.chat{display:flex;flex-direction:column;gap:12px;margin:12px 0 16px}
+.bubble{max-width:86%;padding:12px 14px;border-radius:14px;animation:pop .22s ease-out}
+.bubble.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bubble.student{align-self:flex-end;background:var(--blue-soft);border:1px solid #cfe0ff;border-bottom-right-radius:4px}
+.who{font-size:11px;color:var(--muted);margin-bottom:4px}
+.play{margin-top:8px;padding:3px 10px;font-size:12px;color:var(--blue);border-color:var(--blue);background:transparent}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.controls{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;position:sticky;bottom:10px}
+.rec{width:100%;padding:14px;background:var(--red);color:#fff;border-color:var(--red);font-size:15px;font-weight:600}
+.rec.recording{background:var(--amber);border-color:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.72}}
+.controls textarea{margin:10px 0;min-height:64px;resize:vertical}
+.sendrow{display:flex;gap:10px;flex-wrap:wrap}
+.sendrow .primary{flex:1}
+.decision{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.decision .primary{flex:1}
+.hidden{display:none!important}
+.result{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:12px}
+.result .big{font-size:44px;color:var(--blue);font-weight:600;line-height:1.2}
+.result h2{margin:0 0 10px;font-size:20px}
+.result h3{font-size:14px;margin:18px 0 6px}
+.result ul{margin:4px 0;padding-left:20px}
+.result li{margin:4px 0}
+.good{color:var(--green)}.bad{color:var(--red)}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+@media(max-width:600px){.filters{grid-template-columns:1fr}.hero h1{font-size:22px}.bubble{max-width:94%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Guess What<span>Practice primary English with spoken clues</span></div>
+  <div id="status" class="status">Loading knowledge…</div>
+</header>
+
+<main>
+  <section id="menu" class="view on">
+    <div class="hero">
+      <h1>Two ways to play</h1>
+      <p>Choose a grade and topic from your CloudBase knowledge bank, then play with your voice.</p>
+      <p class="note">Knowledge source: eng_kp (114 points) and eng_kp_questions (1000 questions).</p>
+    </div>
+    <div class="filters">
+      <div><label for="gradeSel">Grade</label><select id="gradeSel"><option value="all">All grades</option></select></div>
+      <div><label for="typeSel">Topic</label><select id="typeSel"><option value="all">All topics</option></select></div>
+    </div>
+    <div class="modes">
+      <button class="mode-card" data-mode="guess">
+        <span class="tag">Mode 1</span>
+        <b>AI gives clues, you guess</b>
+        <span>Start at 100 points. Each wrong guess reveals an easier clue and drops 10 points. At 0, the answer is shown.</span>
+      </button>
+      <button class="mode-card" data-mode="reverse">
+        <span class="tag g">Mode 2</span>
+        <b>You describe, AI guesses</b>
+        <span>You get a secret word. Give one spoken clue at a time for up to 10 rounds, then receive a score out of 100.</span>
+      </button>
+    </div>
+    <div class="history">
+      <h3>Recent games</h3>
+      <div id="historyList"><div class="hist-row"><span>No games yet</span></div></div>
+    </div>
+  </section>
+
+  <section id="game" class="view">
+    <div class="gamehead">
+      <div><div id="modeTitle">Game</div><div id="subInfo">Knowledge point</div></div>
+      <button id="backMenu" class="ghost">Back to menu</button>
+      <div id="scoreBox">Points 100</div>
+    </div>
+    <div id="secretCard" class="secret hidden"></div>
+    <div id="chat" class="chat"></div>
+    <div class="controls">
+      <button id="recBtn" class="rec">Tap to speak</button>
+      <textarea id="spoken" placeholder="Your speech will appear here. You can edit it before sending."></textarea>
+      <div class="sendrow"><button id="sendBtn" class="primary">Send to AI</button></div>
+      <div id="decision" class="decision hidden">
+        <button id="yesBtn" class="primary">Yes, that is correct</button>
+        <button id="noBtn" class="ghost">Not yet, next clue</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="view">
+    <div id="resultBox" class="result"></div>
+    <div class="sendrow" style="margin-top:14px">
+      <button id="againBtn" class="primary">Play again</button>
+      <button id="menuBtn" class="ghost">Back to menu</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const CFG={
+  TCB_ENV:'civil-prawn-d0gflguvzee35fad8',
+  TCB_KEY:'eyJhbGciOiJSUzI1NiIsImtpZCI6IjZkN2IyMmIyLWI4NjktNDNjNy04NGY0LWY0NTE2MDgxNDRhNSJ9.eyJpc3MiOiJodHRwczovL2NpdmlsLXByYXduLWQwZ2ZsZ3V2emVlMzVmYWQ4LmFwLXNoYW5naGFpLnRjYi1hcGkudGVuY2VudGNsb3VkYXBpLmNvbSIsInN1YiI6ImFub24iLCJhdWQiOiJjaXZpbC1wcmF3bi1kMGdmbGd1dnplZTM1ZmFkOCIsImV4cCI6NDA5ODg1NDQzMywiaWF0IjoxNzk1MTcxMjMzLCJub25jZSI6IlpOYXlDMXJ5VERxTmg1UFpFM0pxN3ciLCJhdF9oYXNoIjoiWk5heUMxcnlURHFOaDVQWkUzSnE3dyIsIm5hbWUiOiJBbm9ueW1vdXMiLCJzY29wZSI6ImFub255bW91cyIsInByb2plY3RfaWQiOiJjaXZpbC1wcmF3bi1kMGdmbGd1dnplZTM1ZmFkOCIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.udoyytgC9Z6QZjHnz7-v9rtM7K2C6PVYhVX9KgOrx76Q_j4phvYpItbrMc8eAfRiewAzXvyW2heL2U3mTofad8-q10i5R8TyJ6ZsR80qzsTs6CcAk699o3uAhB0E5QTa7GqEDrhlnVtu9Bi9-DroWgMMgV6CXgLCz-d0h1YQq1AReBNe1JNJv7MYMQG08YGmUEqgfgGlKwB-G7YJ5Ya6b3WLEVNLRBAPHOCMa8ExCiy9fAK1oDRyBlLq4ieH7pOaMriPYm7Y7C0XyemeLQ_0E5PDRPg9QNTCenwDG3usKCKV9hZGeiVmTKZHPYFBMgwM-iBlOslXPAjDW3Au8u85Jw',
+  QWEN_KEY:'sk-7c05d9f825484840b0bfc008176a89d5'
+};
+const REST='https://'+CFG.TCB_ENV+'.api.tcloudbasegateway.com/v1/rdb/rest';
+const HEAD={'Authorization':'Bearer '+CFG.TCB_KEY,'Content-Type':'application/json'};
+const GR={all:'All grades','2a':'Grade 2 A','2b':'Grade 2 B','3a':'Grade 3 A','3b':'Grade 3 B','4a':'Grade 4 A','4b':'Grade 4 B','5a':'Grade 5 A'};
+const $=s=>document.querySelector(s);
+let KPS=[],QS=[],state={},rec=null,listening=false;
+
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+function uid(){return Date.now()+'-'+Math.floor(Math.random()*1000)}
+function setStatus(msg,err){const s=$('status');s.textContent=msg;s.classList.toggle('err',!!err)}
+function match(guess,target,accept){const g=norm(guess);return [target,...(accept||[])].filter(Boolean).some(x=>{const n=norm(x);return g===n||(n.length>3&&g.includes(n))||(g.length>3&&n.includes(g))})}
+
+async function fetchTable(table,select){
+  const r=await fetch(REST+'/'+table+'?select='+encodeURIComponent(select),{headers:HEAD});
+  if(!r.ok)throw new Error(table+' HTTP '+r.status+' '+await r.text());
+  return await r.json();
+}
+async function loadKnowledge(){
+  setStatus('Loading knowledge…');
+  KPS=await fetchTable('eng_kp','id,g,t,x,ex');
+  QS=await fetchTable('eng_kp_questions','kp_id,qtype,q,answer');
+  const grades=[...new Set(KPS.map(k=>k.g))].sort();
+  const types=[...new Set(KPS.map(k=>k.t))].sort();
+  $('gradeSel').innerHTML='<option value="all">All grades</option>'+grades.map(g=>'<option value="'+esc(g)+'">'+esc(GR[g]||g)+'</option>').join('');
+  $('typeSel').innerHTML='<option value="all">All topics</option>'+types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
+  setStatus('Ready · '+KPS.length+' points · '+QS.length+' questions');
+}
+function pickKP(){
+  const g=$('gradeSel').value,t=$('typeSel').value;
+  let a=KPS.filter(k=>(g==='all'||k.g===g)&&(t==='all'||k.t===t));
+  if(!a.length)a=KPS;
+  return a[Math.floor(Math.random()*a.length)];
+}
+async function qwen(messages,maxTokens=1200){
+  const body={model:'qwen-plus',messages,temperature:0.6,max_tokens:maxTokens,response_format:{type:'json_object'}};
+  const r=await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',{
+    method:'POST',headers:{'Authorization':'Bearer '+CFG.QWEN_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  if(!r.ok)throw new Error('AI HTTP '+r.status+' '+await r.text());
+  const j=await r.json();
+  let txt=(j.choices?.[0]?.message?.content||'').replace(/^```json\s*/i,'').replace(/```\s*$/,'').trim();
+  return JSON.parse(txt);
+}
+function speak(text){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US';u.rate=.92;u.pitch=1.05;
+  speechSynthesis.speak(u);
+}
+function setupSpeech(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('recBtn').disabled=true;$('recBtn').textContent='Speech not supported in this browser';return}
+  rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.continuous=false;
+  rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;$('spoken').value=t.trim()};
+  rec.onerror=e=>{setStatus('Microphone: '+e.error,true);listening=false;updateRec()};
+  rec.onend=()=>{listening=false;updateRec()};
+}
+function updateRec(){
+  $('recBtn').textContent=listening?'Tap to stop recording':'Tap to speak';
+  $('recBtn').classList.toggle('recording',listening);
+}
+$('recBtn').onclick=()=>{
+  if(!rec){setStatus('Speech recognition is not supported here. Please type your answer.');$('spoken').focus();return}
+  if(listening){rec.stop();return}
+  $('spoken').value='';
+  try{rec.start();listening=true;updateRec()}catch(e){setStatus('Microphone is starting, try again in a moment')}
+};
+function aiSay(text,role){
+  state.messages.push({id:uid(),role:role||'ai',text});
+  renderChat();speak(text);
+}
+function renderChat(){
+  $('chat').innerHTML=state.messages.map(m=>{
+    const play=m.role==='ai'?'<button class="play" data-id="'+esc(m.id)+'">Play</button>':'';
+    return '<div class="bubble '+m.role+'"><div class="who">'+(m.role==='ai'?'AI':'You')+'</div>'+esc(m.text)+play+'</div>';
+  }).join('');
+  $('chat').scrollTop=$('chat').scrollHeight;
+}
+$('chat').addEventListener('click',e=>{
+  const b=e.target.closest('.play');if(!b)return;
+  const m=state.messages.find(x=>String(x.id)===b.dataset.id);if(m)speak(m.text);
+});
+
+function renderGame(){
+  show('game');
+  $('modeTitle').textContent=state.mode==='guess'?'Mode 1 · AI gives clues':'Mode 2 · You describe';
+  $('subInfo').textContent=GR[state.kp.g]+' · '+state.kp.t+' · '+state.kp.x;
+  $('secretCard').classList.toggle('hidden',state.mode!=='reverse');
+  if(state.mode==='reverse'){
+    $('secretCard').innerHTML='Your secret word: <b>'+esc(state.target)+'</b><br>Do not say the word itself. Give one clue at a time.';
+  }
+  $('decision').classList.add('hidden');
+  $('spoken').value='';
+  renderScore();
+}
+function renderScore(){
+  if(state.mode==='guess') $('scoreBox').textContent='Points '+state.points;
+  else $('scoreBox').textContent='Round '+Math.min(state.round||1,10)+' / 10';
+}
+function saveHistory(entry){
+  let h=[];try{h=JSON.parse(localStorage.getItem('guessWhatHistory')||'[]')}catch(e){}
+  h.unshift(entry);localStorage.setItem('guessWhatHistory',JSON.stringify(h.slice(0,20)));
+  renderHistory();
+}
+function renderHistory(){
+  let h=[];try{h=JSON.parse(localStorage.getItem('guessWhatHistory')||'[]')}catch(e){}
+  $('historyList').innerHTML=h.length?h.map(x=>'<div class="hist-row"><span>'+esc(x.mode)+' · '+esc(x.target)+'</span><span>'+esc(x.score)+'</span></div>').join(''):'<div class="hist-row"><span>No games yet</span></div>';
+}
+
+async function startGuess(){
+  state={mode:'guess',kp:pickKP(),messages:[],round:0,points:100,target:'',accept:[],clues:[],done:false};
+  const refs=QS.filter(q=>q.kp_id===state.kp.id).slice(0,3).map(q=>q.q+' -> '+q.answer).join('\n')||'(none)';
+  const prompt='You are an English teacher for Chinese primary school students.\n'+
+    'Knowledge point: grade '+state.kp.g+', type '+state.kp.t+'\nContent: '+state.kp.x+'\nDetails: '+(state.kp.ex||'')+'\n'+
+    'Reference questions and answers:\n'+refs+'\n\n'+
+    'Create a "Guess what" game. Choose ONE concrete English word or short phrase from this knowledge point as the secret target. '+
+    'Write exactly 10 clues in very simple English, from hard/vague to easy/obvious. Clue 1 must NOT contain the target word. Clue 10 should make the answer almost certain. '+
+    'Do not write Chinese. Return JSON only: {"target":"...","accept":["other correct answers"],"clues":["clue1",...,"clue10"]}';
+  setStatus('AI is preparing 10 clues…');
+  try{
+    const out=await qwen([{role:'user',content:prompt}],2400);
+    state.target=out.target||state.kp.x;
+    state.accept=Array.isArray(out.accept)?out.accept:[];
+    state.clues=(out.clues||[]).filter(Boolean).slice(0,10);
+    if(state.clues.length<10)throw new Error('AI returned fewer than 10 clues');
+    renderGame();aiSay(state.clues[0]);setStatus('Clue 1 of 10 · speak your guess');
+  }catch(e){setStatus('Error: '+e.message,true)}
+}
+async function sendGuess(){
+  const guess=$('spoken').value.trim();if(!guess||state.done)return;
+  state.messages.push({id:uid(),role:'student',text:guess});renderChat();$('spoken').value='';
+  $('sendBtn').disabled=true;setStatus('AI is checking your guess…');
+  const prompt='Secret target: '+state.target+'\nAcceptable answers: '+JSON.stringify(state.accept)+'\n'+
+    'Student guess: "'+guess+'"\nIs the guess correct? Allow synonyms, small spelling errors and capitalisation differences. '+
+    'Return JSON only: {"correct":true,"reason":"one short sentence in English"}';
+  try{
+    const out=await qwen([{role:'user',content:prompt}],300);
+    if(out.correct){finishGuess(state.points,false);return}
+    state.round++;
+    if(state.round>=10){finishGuess(0,true);return}
+    state.points=Math.max(0,100-10*state.round);
+    renderScore();aiSay(state.clues[state.round]);
+    setStatus('Clue '+(state.round+1)+' of 10 · speak your guess');
+  }catch(e){setStatus('Error: '+e.message,true)}
+  finally{$('sendBtn').disabled=false}
+}
+function finishGuess(points,disclosed){
+  state.done=true;
+  aiSay(disclosed?('The answer is "'+state.target+'". You scored '+points+' points.'):('Correct! The answer is "'+state.target+'". You earned '+points+' points.'));
+  saveHistory({mode:'Clue detective',target:state.target,score:points+' pts'});
+  setTimeout(()=>{
+    $('resultBox').innerHTML='<h2>'+(disclosed?'Answer revealed':'Well done')+'</h2><div class="big">'+points+' / 100</div>'+
+      '<p>Secret answer: <b>'+esc(state.target)+'</b></p><p>Clues used: '+Math.min(state.round+1,10)+' of 10</p>'+
+      '<h3>Your spoken guesses</h3><ul>'+state.messages.filter(m=>m.role==='student').map(m=>'<li>'+esc(m.text)+'</li>').join('')+'</ul>';
+    show('result');
+  },1300);
+}
+
+async function startReverse(){
+  state={mode:'reverse',kp:pickKP(),messages:[],round:0,target:'',accept:[],guessHistory:[],aiGuesses:[],done:false,solved:false,pending:null};
+  const prompt='Choose ONE concrete English word or short phrase from this primary-school knowledge point.\n'+
+    'Grade: '+state.kp.g+', type: '+state.kp.t+'\nContent: '+state.kp.x+'\nDetails: '+(state.kp.ex||'')+'\n'+
+    'Return JSON only: {"target":"one word or short phrase","accept":["acceptable variants"],"why":"short reason in English"}';
+  setStatus('AI is choosing a secret word…');
+  try{
+    const out=await qwen([{role:'user',content:prompt}],500);
+    state.target=out.target||'school';state.accept=Array.isArray(out.accept)?out.accept:[];
+    renderGame();
+    aiSay('I am ready. Please give me your first clue about the secret word. Do not say the word itself.');
+    setStatus('Give clue 1 of 10');
+  }catch(e){setStatus('Error: '+e.message,true)}
+}
+async function sendReverse(){
+  const clue=$('spoken').value.trim();if(!clue||state.done)return;
+  state.messages.push({id:uid(),role:'student',text:clue});state.guessHistory.push(clue);renderChat();$('spoken').value='';
+  state.round++;renderScore();
+  $('sendBtn').disabled=true;setStatus('AI is guessing…');
+  const prompt='You are a friendly partner in a word guessing game. You cannot see the secret word. '+
+    'Your friend gives one English clue at a time. Guess the word or short phrase using only these clues. '+
+    'Reply in simple English. Do not ask for the word.\nClues so far:\n'+
+    state.guessHistory.map((c,i)=>(i+1)+'. '+c).join('\n')+
+    '\nPrevious guesses: '+(state.aiGuesses.join(', ')||'none')+
+    '\nReturn JSON only: {"guess":"your guess","reason":"one short sentence"}';
+  try{
+    const out=await qwen([{role:'user',content:prompt}],400);
+    const g=out.guess||'';
+    state.aiGuesses.push(g);
+    state.pending={text:g,hit:match(g,state.target,state.accept)};
+    aiSay('Is it "'+g+'"?');
+    $('decision').classList.remove('hidden');
+    setStatus('Round '+state.round+' of 10 · tell AI if it got the word');
+  }catch(e){setStatus('Error: '+e.message,true)}
+  finally{$('sendBtn').disabled=false}
+}
+async function finishReverse(solved){
+  state.done=true;state.solved=solved;$('decision').classList.add('hidden');
+  const prompt='You are an English teacher for Chinese primary school students. '+
+    'A student tried to describe the secret word "'+state.target+'" using these English clues:\n'+
+    state.guessHistory.map((c,i)=>(i+1)+'. '+c).join('\n')+
+    '\nEvaluate the student\'s vocabulary choice and grammar. Give both positive and negative feedback in simple English. '+
+    'Return JSON only: {"positive":["good point 1","good point 2"],"negative":["issue 1","issue 2"],"score":85,"summary":"one short paragraph"} '+
+    'score must be an integer from 0 to 100.';
+  setStatus('AI is preparing feedback…');
+  try{
+    const ev=await qwen([{role:'user',content:prompt}],900);
+    state.evaluation=ev;
+    aiSay(solved?'Great, I guessed it. Here is my feedback.':'We used all 10 rounds. The word was "'+state.target+'". Here is my feedback.');
+    saveHistory({mode:'Describe and guess',target:state.target,score:(ev.score||0)+' / 100'});
+    setTimeout(()=>{
+      const e=state.evaluation;
+      $('resultBox').innerHTML='<h2>'+(solved?'AI guessed your word':'Ten rounds finished')+'</h2>'+
+        '<div class="big">'+(e.score||0)+' / 100</div><p>Secret word: <b>'+esc(state.target)+'</b></p>'+
+        '<h3>What you did well</h3><ul>'+(e.positive||[]).map(x=>'<li class="good">'+esc(x)+'</li>').join('')+'</ul>'+
+        '<h3>What to improve</h3><ul>'+(e.negative||[]).map(x=>'<li class="bad">'+esc(x)+'</li>').join('')+'</ul>'+
+        '<h3>Summary</h3><p>'+esc(e.summary||'')+'</p>'+
+        '<h3>Your clues</h3><ul>'+state.guessHistory.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+      show('result');setStatus('Feedback ready');
+    },1200);
+  }catch(err){setStatus('Error: '+err.message,true)}
+}
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.dataset.mode==='guess')startGuess();else startReverse()});
+$('sendBtn').onclick=()=>{if(state.mode==='guess')sendGuess();else sendReverse()};
+$('yesBtn').onclick=()=>finishReverse(true);
+$('noBtn').onclick=()=>{if(state.round>=10)finishReverse(false);else{$('decision').classList.add('hidden');setStatus('Give clue '+(state.round+1)+' of 10')}};
+$('backMenu').onclick=()=>show('menu');
+$('menuBtn').onclick=()=>show('menu');
+$('againBtn').onclick=()=>{if(state.mode==='guess')startGuess();else startReverse()};
+$('spoken').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('sendBtn').click()});
+
+renderHistory();setupSpeech();loadKnowledge();
+</script>
+</body>
+</html>
