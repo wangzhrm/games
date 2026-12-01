@@ -74,6 +74,7 @@ th{color:var(--mute);font-weight:600;font-size:14px}
       </select>
     </label>
     <label>AI voice speed <span id="rv"></span><input id="s_r" type="range" min="0.6" max="1.2" step="0.05"></label>
+    <label style="display:flex;align-items:center;gap:6px"><input id="s_voice" type="checkbox" style="width:auto"> Read AI lines aloud (costs extra)</label>
   </div>
   <div class="hint" id="total"></div>
   <button id="saveS">Save settings</button>
@@ -214,13 +215,14 @@ async function loadSettings() {
   $('s_d').value = lvl;
   $('diff').value = lvl;
   $('s_r').value = d.speech_rate;
+  $('s_voice').checked = !!d.ai_voice;
   checkTotal();
 }
 $('saveS').onclick = () => guard($('saveS'), async () => {
   if (!checkTotal()) throw new Error('Please fix the player numbers first.');
   must(await db.from('settings').update({
     human_count: +$('s_h').value, ai_count: +$('s_a').value, undercover_count: +$('s_u').value,
-    difficulty: $('s_d').value, speech_rate: +$('s_r').value, updated_at: new Date().toISOString()
+    difficulty: $('s_d').value, speech_rate: +$('s_r').value, ai_voice: !!$('s_voice').checked, updated_at: new Date().toISOString()
   }).eq('id', 1));
   msg('Settings saved.');
 });

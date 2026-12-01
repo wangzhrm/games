@@ -674,6 +674,10 @@ function speakBrowserFallback(text, gender, seq) {
 }
 
 async function speak(e, opts = {}) {
+  // AI lines are text-only by default. Auto narration is opt-in via the
+  // teacher-controlled cfg.ai_voice setting; a manual tap on the speaker
+  // button (opts.force) always works so a teacher can still play a line.
+  if (e && e.ai && !opts.force && !(cfg && cfg.ai_voice)) return;
   stopAudio();
   const seq = speechSeq;
   const g = normalizeGender(e, e.name);
@@ -852,7 +856,9 @@ function humanSpeak(title, phaseLabel, playerObj, round, kind, topActionHtml) {
 
 // ---------- game ----------
 const alive = () => S.players.filter(p => p.alive);
-const hist4ai = () => S.hist.filter(e => e.kind !== 'vote').map(e => ({ round: e.round, name: e.name, text: e.text, kind: e.kind }));
+// Keep only the most recent 8 statements for AI context. Long histories
+// inflate input tokens every turn without improving clue quality.
+const hist4ai = () => S.hist.filter(e => e.kind !== 'vote').slice(-8).map(e => ({ round: e.round, name: e.name, text: e.text, kind: e.kind }));
 
 async function rest(table, query) {
   const r = await fetch('https://' + CFG.ENV + '.api.tcloudbasegateway.com/v1/rdb/rest/' + table + '?' + query, { headers: { Authorization: 'Bearer ' + CFG.KEY } });
