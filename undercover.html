@@ -305,36 +305,29 @@ function cleanTrans(t) {
   d.innerHTML = String(t);
   return (d.textContent || '').trim();
 }
+// Traditional -> Simplified safety net. Public endpoints asked for zh-CN already
+// return Simplified Chinese; this converts any stray Traditional characters.
+const T2S_T = '臺灣體證據問題語說話點擊識別這個為與從時間見過後來會對開關長價錢買賣車馬鳥魚龍鳳龜電熱買賣讀寫學習義見理解釋線麵包藥Water';
+const T2S_S = '台湾体证据问题语说话点击识别这个为与从时间见过后来会对开关长价钱买卖车马鸟鱼龙凤龟电热买卖读写学习义见理解释线面包药Water';
+const T2S_MAP = (() => {
+  const m = {};
+  for (let i = 0; i < Math.min(T2S_T.length, T2S_S.length); i++) m[T2S_T[i]] = T2S_S[i];
+  return m;
+})();
+function toSimplified(t) {
+  if (!t) return '';
+  return String(t).replace(/[\u3400-\u9fff]/g, ch => T2S_MAP[ch] || ch);
+}
 async function lookupWord(raw) {
   const key = String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
   if (!key) return null;
   if (wordCache[key]) return wordCache[key];
-  // 1) Ask Qwen through our own backend first - short, accurate Chinese meaning.
-  try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 10000);
-    const r = await fetch(CFG.API + '/ai/translate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ word: key }),
-      signal: ctl.signal
-    });
-    clearTimeout(timer);
-    if (r.ok) {
-      const j = await r.json();
-      const t = cleanTrans(j && j.meaning);
-      if (t && /[\u4e00-\u9fff]/.test(t)) {
-        saveWordMean(key, t);
-        return t;
-      }
-    }
-  } catch (e) {}
-  // 2) Built-in dictionary for common words (instant, works even if the API is down).
+  // 1) Built-in dictionary first (instant, offline, already Simplified). No AI call.
   if (LOCAL_DICT[key]) { saveWordMean(key, LOCAL_DICT[key]); return LOCAL_DICT[key]; }
-  // 3) Public translation services as a last resort.
+  // 2) Public translation services. No AI / no API key involved. zh-CN = Simplified.
   const sources = [
-    'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(key) + '&langpair=en%7Czh-CN',
-    'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(key)
+    'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(key),
+    'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(key) + '&langpair=en%7Czh-CN'
   ];
   for (const url of sources) {
     try {
@@ -347,7 +340,7 @@ async function lookupWord(raw) {
       const rawMean = url.indexOf('mymemory') >= 0
         ? (j && j.responseData && j.responseData.translatedText)
         : (j && j[0] && j[0][0] && j[0][0][0]);
-      const t = cleanTrans(rawMean);
+      const t = toSimplified(cleanTrans(rawMean));
       if (t && t.toLowerCase() !== key && /[\u4e00-\u9fff]/.test(t)) {
         saveWordMean(key, t);
         return t;
@@ -369,7 +362,7 @@ function showWordTip(token, word) {
   token.classList.add('active');
   const tip = document.createElement('div');
   tip.id = 'wordTip';
-  tip.innerHTML = '<div class="wt-word">' + esc(word) + '</div><div class="wt-mean loading">Looking up...</div>';
+  tip.innerHTML = '<div class="wt-word">' + esc(word) + '</div><div class="wt-mean loading">查询中…</div>';
   document.body.appendChild(tip);
   wordTipEl = tip;
   const rect = token.getBoundingClientRect();
@@ -388,10 +381,10 @@ function showWordTip(token, word) {
     if (mean) {
       box.textContent = mean;
     } else {
-      box.textContent = 'Translation unavailable';
+      box.textContent = '暂无释义';
       const hint = document.createElement('div');
       hint.className = 'wt-hint';
-      hint.textContent = 'Tap the word again to retry.';
+      hint.textContent = '再点一次该词重试。';
       tip.appendChild(hint);
     }
   })();
@@ -638,7 +631,7 @@ function stopAudio() {
 function playAudioBase64(b64, seq) {
   return new Promise((resolve, reject) => {
     if (seq !== speechSeq) return resolve();
-    const au = new Audio('data:audio/mp3;base64,' + b64);
+    const au = new Audio('data:audio/wav;base64,' + b64);
     activeAudio = au;
     au.onended = () => { if (activeAudio === au) activeAudio = null; resolve(); };
     au.onerror = () => { if (activeAudio === au) activeAudio = null; reject(new Error('Audio playback failed')); };
