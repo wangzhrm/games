@@ -504,7 +504,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
-async function rpc(name, params = {}) {
+async function rpcDirect(name, params = {}) {
   try {
     const { data, error } = await cloud.database.rpc(name, params);
     if (error) return { ok: false, msg: error.message || '云端请求失败' };
@@ -512,6 +512,86 @@ async function rpc(name, params = {}) {
   } catch (e) {
     return { ok: false, msg: '网络异常，请稍后重试' };
   }
+}
+
+/* ---------- 桥接模式：让 GitHub Pages 等外部域名也能安全调用云端 ---------- */
+const BRIDGE_HOST_URL = 'https://parabola-battle.app.workbuddy.host/?sharecode=QGRTBB5I33&bridge=1';
+const BRIDGE_HOST_ORIGIN = new URL(BRIDGE_HOST_URL).origin;
+const ALLOWED_CLIENT_ORIGINS = ['https://wangzhrm.github.io', 'null'];
+const searchParams = new URLSearchParams(location.search);
+const isBridgeHost = searchParams.get('bridge') === '1';
+const onWorkBuddyDomain = /(^|\.)workbuddy\.(host|cn|link)$/.test(location.hostname);
+const isBridgeClient = !isBridgeHost && !onWorkBuddyDomain;
+
+let bridgeFrame = null;
+let bridgeReadyResolve = null;
+const bridgeReady = new Promise((resolve) => { bridgeReadyResolve = resolve; });
+const bridgePending = new Map();
+let bridgeSeq = 0;
+
+function ensureBridgeFrame() {
+  if (bridgeFrame) return;
+  bridgeFrame = document.createElement('iframe');
+  bridgeFrame.src = BRIDGE_HOST_URL;
+  bridgeFrame.setAttribute('aria-hidden', 'true');
+  bridgeFrame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;border:0;opacity:0;pointer-events:none';
+  bridgeFrame.addEventListener('load', () => { if (bridgeReadyResolve) bridgeReadyResolve(); });
+  document.body.appendChild(bridgeFrame);
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || msg.__pbBridge !== 1 || msg.kind !== 'response') return;
+    const cb = bridgePending.get(msg.id);
+    if (!cb) return;
+    bridgePending.delete(msg.id);
+    cb(msg.result);
+  });
+}
+
+async function rpc(name, params = {}) {
+  if (!isBridgeClient) return rpcDirect(name, params);
+  ensureBridgeFrame();
+  const id = ++bridgeSeq;
+  const result = await new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      bridgePending.delete(id);
+      resolve({ ok: false, msg: '云端连接超时，请确认网络可访问 WorkBuddy 后刷新页面' });
+    }, 25000);
+    bridgePending.set(id, (value) => { clearTimeout(timer); resolve(value); });
+    let sent = false;
+    const doSend = async () => {
+      await bridgeReady;
+      try {
+        bridgeFrame.contentWindow.postMessage(
+          { __pbBridge: 1, kind: 'request', id, name, params },
+          BRIDGE_HOST_ORIGIN
+        );
+        sent = true;
+      } catch (e) {
+        clearTimeout(timer);
+        bridgePending.delete(id);
+        resolve({ ok: false, msg: '云端窗口不可用，请刷新页面重试' });
+      }
+    };
+    doSend();
+  });
+  return result;
+}
+
+if (isBridgeHost) {
+  document.body.style.display = 'none';
+  window.addEventListener('message', async (event) => {
+    const msg = event.data;
+    if (!msg || msg.__pbBridge !== 1 || msg.kind !== 'request') return;
+    if (!ALLOWED_CLIENT_ORIGINS.includes(event.origin)) return;
+    const result = await rpcDirect(msg.name, msg.params || {});
+    if (!event.source) return;
+    try {
+      event.source.postMessage(
+        { __pbBridge: 1, kind: 'response', id: msg.id, result },
+        event.origin === 'null' ? '*' : event.origin
+      );
+    } catch (e) { /* 客户端可能已关闭 */ }
+  });
 }
 
 function switchView(name) {
@@ -954,7 +1034,7 @@ $('adminLogout').addEventListener('click', async () => {
   clearEdit();
 });
 
-boot();
+if (!isBridgeHost) boot();
 
 
 /* 抛物线对战 — 战场绘制与动画 */
