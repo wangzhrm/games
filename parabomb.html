@@ -1503,12 +1503,19 @@ if (!isBridgeHost) {
       }
     }
 
-    // 历史轨迹
+    // 历史轨迹：测试/试射轨迹只在飞行动画期间显示，落地即消失；正式轨迹短暂保留后淡出，不永久残留
     const shots = g && g.shots ? g.shots : [];
+    const serverNow = Date.now() + serverOffset;
     shots.slice(-6).forEach((shot) => {
       if (!shot.points || shot.points.length < 2) return;
+      if (shot.kind === 'test' || shot.kind === 'warmup' || shot.warmup || shot.test) return;
+      const ttl = 8;
+      const age = shot.at ? (serverNow - Date.parse(shot.at)) / 1000 : 999;
+      if (age < -1 || age > ttl) return;
+      const fade = Math.max(0, Math.min(1, (ttl - Math.max(0, age)) / 1));
+      if (fade <= 0) return;
       ctx.save();
-      ctx.globalAlpha = shot.kind === 'fly' ? 0.38 : 0.24;
+      ctx.globalAlpha = (shot.kind === 'fly' ? 0.38 : 0.24) * fade;
       ctx.strokeStyle = shot.kind === 'fly' ? '#2fae7a' : colorFor(players.find((p) => p.name === shot.player)?.id || 1);
       ctx.lineWidth = 2.2;
       ctx.beginPath();
