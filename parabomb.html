@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抛物线对战 · 山地炮击课堂</title>
+  <style>
+:root {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --border: #e3e9f2;
+  --text: #1e293b;
+  --muted: #7b8798;
+  --primary: #4f6ef7;
+  --primary-dark: #3b55d6;
+  --accent: #ff7a59;
+  --danger: #e85454;
+  --success: #2fae7a;
+  --shadow: 0 12px 36px rgba(35, 55, 95, 0.10);
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+.view { display: none; min-height: 100vh; }
+.view.active { display: block; }
+
+/* ---------- 登录 ---------- */
+.login-bg {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #eef3ff 0%, #f7f9fd 55%, #eaf6f4 100%);
+}
+.orb { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .55; }
+.orb-1 { width: 420px; height: 420px; background: radial-gradient(circle at 35% 35%, #c7d5ff, transparent 70%); top: -120px; left: -80px; }
+.orb-2 { width: 480px; height: 480px; background: radial-gradient(circle at 60% 40%, #c9f0e4, transparent 70%); bottom: -170px; right: -100px; }
+.login-card {
+  position: relative;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 36px 36px 28px;
+  z-index: 1;
+}
+.brand { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+.brand-icon {
+  width: 54px; height: 54px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 16px;
+  color: white;
+  background: linear-gradient(145deg, #6d8bff, #4159d8);
+  box-shadow: 0 8px 20px rgba(79, 110, 247, .28);
+}
+.brand-icon svg { width: 34px; height: 34px; }
+.brand h1 { margin: 0; font-size: 23px; letter-spacing: .5px; }
+.brand p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
+.field-label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 7px; }
+.input-wrap { position: relative; }
+.input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; fill: #9aa7ba; }
+input[type="text"], input[type="password"], input[type="number"] {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.input-wrap input { padding-left: 40px; }
+input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79, 110, 247, .12); }
+.form-error { min-height: 18px; margin: 9px 0 4px; color: var(--danger); font-size: 12.5px; }
+.login-foot { margin: 20px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: #eef2f8;
+  transition: transform .12s, box-shadow .18s, background .18s, opacity .18s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.btn-primary { color: #fff; background: linear-gradient(135deg, #6280ff, #455edc); box-shadow: 0 6px 16px rgba(79, 110, 247, .25); }
+.btn-primary:hover { box-shadow: 0 8px 22px rgba(79, 110, 247, .34); }
+.btn-lg { width: 100%; height: 46px; margin-top: 10px; font-size: 15px; }
+.btn-full { width: 100%; }
+.btn-sm { padding: 7px 12px; font-size: 12.5px; }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-danger { color: #fff; background: linear-gradient(135deg, #f07878, #dd4a4a); margin-top: 14px; }
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  height: 64px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 26px;
+  gap: 14px;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar-logo { font-weight: 800; font-size: 17px; margin-right: 6px; letter-spacing: .5px; }
+.chip { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.chip-blue { background: #eaf0ff; color: #4059c7; }
+.chip-purple { background: #f1ebff; color: #7451c4; }
+.chip-green { background: #e5f7ef; color: #22825c; }
+.chip-orange { background: #fff0dd; color: #b3651b; }
+.who-chip { font-size: 13px; color: var(--muted); }
+
+/* ---------- 布局 ---------- */
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  padding: 18px 22px 26px;
+  max-width: 1700px;
+  margin: 0 auto;
+  align-items: start;
+}
+.battle-panel { min-width: 0; }
+.canvas-frame {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #dcecff;
+  box-shadow: var(--shadow);
+}
+#battlefield { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 650; }
+.battle-footer {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 11px 4px 0; font-size: 12px; color: var(--muted);
+}
+.network-status { color: var(--success); font-weight: 600; white-space: nowrap; }
+.network-status.off { color: var(--danger); }
+
+/* ---------- 侧栏 ---------- */
+.side-panel { display: flex; flex-direction: column; gap: 14px; }
+.panel-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: 0 4px 16px rgba(35, 55, 95, .05);
+}
+.panel-title { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 12px; font-weight: 500; }
+.player-list { display: flex; flex-direction: column; gap: 9px; max-height: 330px; overflow-y: auto; }
+.player-row { display: grid; grid-template-columns: 12px minmax(0,1fr) auto; gap: 9px; align-items: center; font-size: 12.5px; }
+.player-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.player-row.dead { opacity: .5; }
+.player-row.dead .player-dot { background: #9aa7ba; }
+.player-name { display: flex; justify-content: space-between; gap: 6px; overflow: hidden; }
+.player-name b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-name span { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.hp-track { grid-column: 2 / 4; height: 5px; background: #eef2f8; border-radius: 99px; overflow: hidden; margin-top: -4px; }
+.hp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #4fd1a1, #2fae7a); transition: width .4s; }
+.hp-fill.low { background: linear-gradient(90deg, #ffa96b, #ef6c5a); }
+
+.formula-preview {
+  background: #f4f7ff; border: 1px dashed #c9d5f5; border-radius: 10px;
+  text-align: center; padding: 10px; font-size: 15px; font-weight: 700; color: #4059c7;
+  margin-bottom: 12px; font-variant-numeric: tabular-nums;
+}
+.input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.coef { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; }
+.coef small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); }
+.coef input { height: 38px; padding: 0 8px; font-size: 13px; }
+.dir-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
+.dir-label { font-size: 12px; font-weight: 700; }
+.segmented { display: flex; background: #eef2f8; padding: 3px; border-radius: 9px; }
+.seg { border: none; background: transparent; padding: 5px 9px; font-size: 12px; border-radius: 7px; color: var(--muted); }
+.seg.active { background: #fff; color: var(--primary); font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.hint { font-size: 11.5px; line-height: 1.65; color: var(--muted); margin: 8px 0 6px; }
+.fire-state { font-size: 11.5px; color: var(--muted); text-align: center; margin: 9px 0 0; }
+.rules { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.9; }
+.rules li::marker { color: var(--primary); }
+
+/* ---------- 战场覆盖层 ---------- */
+.round-overlay, .dead-overlay {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgba(19, 31, 53, .40);
+  backdrop-filter: blur(3px);
+}
+.overlay-card, .dead-card {
+  background: rgba(255,255,255,.96);
+  border-radius: 18px; padding: 26px 34px; text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,.2); max-width: 80%;
+}
+.overlay-icon, .dead-icon { font-size: 30px; }
+.overlay-card h2, .dead-card h2 { margin: 8px 0 6px; font-size: 20px; }
+.overlay-card p, .dead-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; white-space: pre-line; }
+.overlay-countdown { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--primary); }
+.dead-card { border: 1px solid #f3c9c9; }
+
+/* ---------- 设置按钮与弹窗 ---------- */
+.settings-btn {
+  position: fixed; right: 22px; bottom: 22px; z-index: 40;
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.7);
+  background: linear-gradient(145deg, #6d8bff, #455edc);
+  box-shadow: 0 8px 22px rgba(79, 110, 247, .35);
+  transition: transform .2s;
+}
+.settings-btn:hover { transform: rotate(45deg); }
+.settings-btn svg { width: 23px; height: 23px; fill: #fff; }
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(20, 32, 54, .45); }
+.modal-card {
+  position: relative; width: min(520px, calc(100vw - 28px));
+  max-height: calc(100vh - 40px); overflow-y: auto;
+  background: #fff; border-radius: 20px; padding: 22px 24px 24px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.25);
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.modal-head h2 { margin: 0; font-size: 18px; }
+.icon-btn { border: none; background: #f1f4f9; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); }
+.modal-sub { font-size: 12.5px; line-height: 1.6; color: var(--muted); margin: 6px 0 14px; }
+.admin-status { background: #e9f8f1; color: #1d7f58; border-radius: 9px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+.link-btn { border: none; background: transparent; color: #1d7f58; font-size: 12px; text-decoration: underline; }
+.student-table-wrap { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.student-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.student-table th { position: sticky; top: 0; background: #f6f8fc; text-align: left; padding: 9px 10px; color: var(--muted); font-weight: 600; }
+.student-table td { padding: 8px 10px; border-top: 1px solid #eef2f8; }
+.student-table .mini-btn { border: none; background: #eef2ff; color: #4a60c9; border-radius: 6px; padding: 4px 8px; font-size: 11.5px; margin-right: 5px; }
+.student-table .mini-btn.del { background: #ffeded; color: #d94747; }
+.test-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff8ef; border: 1px solid #f8dfbd; border-radius: 10px; padding: 10px 12px; margin-top: 14px; }
+.test-mode-row .btn { background: #f6b456; color: #fff; white-space: nowrap; }
+.test-mode-row .btn.on { background: #2fae7a; }
+.add-student { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 12px; }
+.add-student input { height: 38px; font-size: 12.5px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+  z-index: 90; background: #1e293b; color: #fff;
+  padding: 10px 18px; border-radius: 10px; font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 80vw;
+}
+
+@media (max-width: 1000px) {
+  .game-layout { grid-template-columns: 1fr; }
+  .side-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .topbar { padding: 0 14px; }
+  .topbar-logo { display: none; }
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <!-- 登录页 -->
+    <section id="loginView" class="view active">
+      <div class="login-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="login-card">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M5 38 Q20 2 43 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 5"/>
+                <circle cx="43" cy="13" r="5" fill="currentColor"/>
+                <circle cx="7" cy="38" r="4" fill="currentColor"/>
+              </svg>
+            </div>
+            <div>
+              <h1>抛物线对战</h1>
+              <p>输入二次函数，打出你的炮弹</p>
+            </div>
+          </div>
+          <form id="loginForm" autocomplete="off">
+            <label class="field-label" for="loginUsername">学生用户名</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" class="input-icon" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5Z"/></svg>
+              <input id="loginUsername" name="username" type="text" placeholder="请输入用户名" required />
+            </div>
+            <label class="field-label" for="loginPassword">密码</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" class="input-icon" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8-2a3 3 0 0 1 6 0v2H9V7Zm3 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg>
+              <input id="loginPassword" name="password" type="password" placeholder="请输入密码" required />
+            </div>
+            <p id="loginError" class="form-error" role="alert"></p>
+            <button id="loginSubmit" class="btn btn-primary btn-lg" type="submit">进入战场</button>
+          </form>
+          <p class="login-foot">账号由老师通过右下角设置按钮管理</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 游戏页 -->
+    <section id="gameView" class="view">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="topbar-logo">抛物线对战</div>
+          <span id="roundChip" class="chip chip-blue">第 0 回合</span>
+          <span id="mapChip" class="chip chip-purple">地图加载中</span>
+          <span id="phaseChip" class="chip chip-green">准备中</span>
+          <span id="testChip" class="chip chip-orange hidden">测试模式</span>
+        </div>
+        <div class="topbar-right">
+          <span id="whoChip" class="who-chip">玩家</span>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">退出登录</button>
+        </div>
+      </header>
+
+      <main class="game-layout">
+        <div class="battle-panel">
+          <div class="canvas-frame">
+            <canvas id="battlefield" width="1000" height="650"></canvas>
+            <div id="roundOverlay" class="round-overlay hidden">
+              <div class="overlay-card">
+                <div id="overlayIcon" class="overlay-icon">⏳</div>
+                <h2 id="overlayTitle">回合结束</h2>
+                <p id="overlayText"></p>
+                <div id="overlayCountdown" class="overlay-countdown"></div>
+              </div>
+            </div>
+            <div id="deadOverlay" class="dead-overlay hidden">
+              <div class="dead-card">
+                <div class="dead-icon">💀</div>
+                <h2>你已被淘汰</h2>
+                <p>血条归零，本局不能再进行任何操作。<br>你的位置仍留在战场上，直到老师重置游戏。</p>
+              </div>
+            </div>
+          </div>
+          <div class="battle-footer">
+            <span id="battleTip">在右侧输入二次函数 y = ax² + bx + c，以自己为原点发射炮弹</span>
+            <span id="networkStatus" class="network-status">● 云端已连接</span>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="panel-block">
+            <div class="panel-title">
+              <span>战场玩家</span>
+              <span id="aliveCount" class="muted">0 存活</span>
+            </div>
+            <div id="playerList" class="player-list"></div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title"><span>发射控制台</span></div>
+            <div class="formula-preview" id="formulaPreview">y = ax² + bx + c</div>
+            <div class="dir-row">
+              <span class="dir-label">本回合行动</span>
+              <div class="segmented" id="actionGroup">
+                <button type="button" class="seg active" data-action="fire">开炮攻击</button>
+                <button type="button" class="seg" data-action="fly">飞行躲避</button>
+              </div>
+            </div>
+            <div class="input-grid">
+              <label class="coef">
+                <span>a <small>二次项</small></span>
+                <input id="coefA" type="number" step="any" value="-0.0005" />
+              </label>
+              <label class="coef">
+                <span>b <small>一次项</small></span>
+                <input id="coefB" type="number" step="any" value="0.35" />
+              </label>
+              <label class="coef">
+                <span>c <small>常数项</small></span>
+                <input id="coefC" type="number" step="0.1" value="0" />
+              </label>
+            </div>
+            <div class="dir-row">
+              <span class="dir-label">发射方向</span>
+              <div class="segmented" id="dirGroup">
+                <button type="button" class="seg active" data-dir="-1">← 向左</button>
+                <button type="button" class="seg" data-dir="1">向右 →</button>
+              </div>
+            </div>
+            <p class="hint">以自己为原点：x = 方向 × t，y = c + b·t + a·t²（t ≥ 0，|a| ≤ 0.05，a 取很小的负数即可打出远射）。<br>开炮：轨迹越接近对手中心伤害越高（正中最高 50 点），障碍会挡住炮弹并可被轰开。<br>飞行：沿同样轨迹移动到落点躲避炮击；每回合只能选择开炮或飞行其中一种行动。</p>
+            <div id="fireError" class="form-error" role="alert"></div>
+            <button id="fireBtn" class="btn btn-primary btn-full" type="button">发射炮弹</button>
+            <p id="fireState" class="fire-state">每回合每人只能发射一发炮弹</p>
+          </div>
+
+          <div class="panel-block rules-block">
+            <div class="panel-title"><span>回合规则</span></div>
+            <ul class="rules">
+              <li>每回合所有人各发射一发炮弹</li>
+              <li>当 90% 的存活玩家完成发射后回合结束</li>
+              <li>最晚的 10% 玩家来不及发射，本回合将被判罚</li>
+              <li>退出网页不影响位置，你仍会被炮弹击中</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- 右下角设置按钮 -->
+    <button id="settingsBtn" class="settings-btn" type="button" aria-label="设置" title="老师设置">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.5 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2h4l.4-2a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4L19.4 13ZM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg>
+    </button>
+
+    <!-- 设置弹窗 -->
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-backdrop" data-close="1"></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>老师设置</h2>
+          <button id="settingsClose" class="icon-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div id="adminLoginBox">
+          <p class="modal-sub">首次使用请输入管理员用户名与密码，账号将保存到云端；之后用同一组账号登录。</p>
+          <form id="adminLoginForm" autocomplete="off">
+            <label class="field-label" for="adminUsername">管理员用户名</label>
+            <input id="adminUsername" type="text" placeholder="请输入管理员用户名" required />
+            <label class="field-label" for="adminPassword">密码</label>
+            <input id="adminPassword" type="password" placeholder="请输入密码" required />
+            <div id="adminError" class="form-error" role="alert"></div>
+            <button id="adminSubmit" class="btn btn-primary btn-full" type="submit">验证并进入</button>
+          </form>
+        </div>
+
+        <div id="adminPanel" class="hidden">
+          <div class="admin-status">✅ 管理员已登录 <button id="adminLogout" class="link-btn" type="button">退出管理</button></div>
+          <div class="panel-title"><span>学生账号</span><span id="studentCount" class="muted">0 人</span></div>
+          <div class="student-table-wrap">
+            <table class="student-table">
+              <thead><tr><th>用户名</th><th>血量</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="studentRows"></tbody>
+            </table>
+          </div>
+          <div class="add-student">
+            <input id="newStudentName" type="text" placeholder="新学生用户名" />
+            <input id="newStudentPass" type="password" placeholder="密码（至少 4 位）" />
+            <button id="addStudentBtn" class="btn btn-primary btn-sm" type="button">添加</button>
+          </div>
+          <div class="test-mode-row">
+            <div>
+              <div style="font-size:13px;font-weight:700">测试模式</div>
+              <div class="muted" style="font-size:11px">无限开炮与飞行、不造成伤害，可查看飞行轨迹</div>
+            </div>
+            <button id="toggleTestBtn" class="btn btn-sm" type="button">开启测试</button>
+          </div>
+          <button id="resetGameBtn" class="btn btn-danger btn-full" type="button">重置游戏（全部满血 / 新地图）</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+  <script>
+/* 抛物线对战 — 云端逻辑与界面 */
+const PUBLIC_CONFIG = {
+  endpoint: 'https://parabola-battle.app.workbuddy.host',
+  oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+  publishableKey: 'wbpk_KtyaGJjAsWzrGo8RkcRYsI_n0firNiYC3MsIfkONThinI2gzBjqlIBV',
+};
+
+const cloud = WorkBuddyCloud.createWorkBuddyCloud({
+  endpoint: PUBLIC_CONFIG.endpoint,
+  oauthRelayBaseUrl: PUBLIC_CONFIG.oauthRelayBaseUrl,
+  publishableKey: PUBLIC_CONFIG.publishableKey,
+});
+
+const $ = (id) => document.getElementById(id);
+const STORE_KEY = 'pb_student_token';
+const ADMIN_KEY = 'pb_admin_token';
+
+let token = localStorage.getItem(STORE_KEY) || '';
+let adminToken = localStorage.getItem(ADMIN_KEY) || '';
+let state = null;
+let direction = -1;
+let actionMode = 'fire';
+let pollTimer = null;
+let lastShotAt = '';
+let serverOffset = 0;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+}
+
+async function rpc(name, params = {}) {
+  try {
+    const { data, error } = await cloud.database.rpc(name, params);
+    if (error) return { ok: false, msg: error.message || '云端请求失败' };
+    return data && typeof data === 'object' ? data : { ok: true, data };
+  } catch (e) {
+    return { ok: false, msg: '网络异常，请稍后重试' };
+  }
+}
+
+function switchView(name) {
+  $('loginView').classList.toggle('active', name === 'login');
+  $('gameView').classList.toggle('active', name === 'game');
+}
+
+/* ---------------- 学生登录 ---------------- */
+async function boot() {
+  if (!token) return switchView('login');
+  const res = await rpc('pb_get_state', { p_token: token });
+  if (!res.ok) {
+    localStorage.removeItem(STORE_KEY);
+    token = '';
+    return switchView('login');
+  }
+  enterGame(res);
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('loginSubmit');
+  const user = $('loginUsername').value.trim();
+  const pass = $('loginPassword').value;
+  $('loginError').textContent = '';
+  btn.disabled = true;
+  btn.textContent = '登录中…';
+  const res = await rpc('pb_login', { p_username: user, p_password: pass });
+  btn.disabled = false;
+  btn.textContent = '进入战场';
+  if (!res.ok) {
+    $('loginError').textContent = res.msg;
+    return;
+  }
+  token = res.token;
+  localStorage.setItem(STORE_KEY, token);
+  $('loginPassword').value = '';
+  const fresh = await rpc('pb_tick', { p_token: token });
+  enterGame(fresh.ok ? fresh : res);
+  showToast(`欢迎回来，${res.name}`);
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  await rpc('pb_logout', { p_token: token });
+  localStorage.removeItem(STORE_KEY);
+  token = '';
+  state = null;
+  stopPolling();
+  switchView('login');
+});
+
+/* ---------------- 游戏轮询与界面 ---------------- */
+function enterGame(fresh) {
+  if (!fresh || !fresh.ok) return;
+  switchView('game');
+  state = fresh;
+  serverOffset = new Date(fresh.serverNow).getTime() - Date.now();
+  const fs = fresh.game.shots || [];
+  lastShotAt = fs.length ? (fs[fs.length - 1].at || '') : '';
+  renderState(fresh);
+  $('whoChip').textContent = `当前玩家：${fresh.me.name}`;
+  startPolling();
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(refresh, 1500);
+}
+function stopPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = null;
+}
+
+async function refresh() {
+  if (!token) return;
+  const res = await rpc('pb_tick', { p_token: token });
+  if (!res.ok) {
+    $('networkStatus').textContent = '● 连接中断';
+    $('networkStatus').classList.add('off');
+    if (/登录已失效/.test(res.msg)) {
+      localStorage.removeItem(STORE_KEY);
+      token = '';
+      stopPolling();
+      switchView('login');
+      $('loginError').textContent = res.msg;
+    }
+    return;
+  }
+  $('networkStatus').textContent = '● 云端已连接';
+  $('networkStatus').classList.remove('off');
+  const shots = res.game.shots || [];
+  shots.filter((shot) => shot.at && (!lastShotAt || shot.at > lastShotAt))
+    .forEach((shot) => window.Game && window.Game.enqueueShot(shot));
+  if (shots.length) lastShotAt = shots[shots.length - 1].at || lastShotAt;
+  state = res;
+  renderState(res);
+}
+
+function renderState(s) {
+  const g = s.game;
+  $('roundChip').textContent = `第 ${g.round} 回合`;
+  $('mapChip').textContent = g.mapName || '未知地图';
+  $('phaseChip').textContent = g.testMode ? '测试中' : g.phase === 'playing' ? '发射中' : g.phase === 'debrief' ? '结算中' : '准备中';
+  $('testChip').classList.toggle('hidden', !g.testMode);
+  $('aliveCount').textContent = `${s.players.filter((p) => p.alive).length} 存活`;
+  renderPlayers(s.players, s.me.id);
+  renderOverlay(s);
+  renderFireState(s);
+  if (window.Game) window.Game.render(s);
+}
+
+const COLORS = ['#4f6ef7', '#ff7a59', '#2fae7a', '#9b5de5', '#f4a261', '#2a9d8f', '#e76f51', '#457b9d'];
+const g_testMode = (s) => !!(s && s.game && s.game.testMode);
+function renderPlayers(players, myId) {
+  const box = $('playerList');
+  if (!players.length) {
+    box.innerHTML = '<div class="muted" style="padding:8px 0">还没有学生账号，请联系老师添加。</div>';
+    return;
+  }
+  box.innerHTML = players.map((p, i) => {
+    const color = COLORS[(p.id - 1) % COLORS.length];
+    const status = !p.alive ? '淘汰' : g_testMode(s) ? '测试中' : p.fired ? (p.action === 'fly' ? '已飞行' : '已发射') : p.penalized ? '判罚' : '待行动';
+    return `<div class="player-row ${p.alive ? '' : 'dead'}">
+      <span class="player-dot" style="background:${p.alive ? color : '#9aa7ba'}"></span>
+      <div class="player-name"><b>${escapeHtml(p.name)}</b><span>${status}</span></div>
+      <span style="font-size:11px;color:var(--muted)">${p.hp} HP</span>
+      <div class="hp-track"><div class="hp-fill ${p.hp <= 30 ? 'low' : ''}" style="width:${p.hp}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderOverlay(s) {
+  const g = s.game;
+  const dead = !s.me.alive;
+  $('deadOverlay').classList.toggle('hidden', !dead);
+  const overlay = $('roundOverlay');
+  if (g.testMode && !dead) {
+    overlay.classList.add('hidden');
+  } else if (g.phase === 'debrief' && !dead) {
+    overlay.classList.remove('hidden');
+    const pen = g.penalizedNames || [];
+    $('overlayIcon').textContent = '🏁';
+    $('overlayTitle').textContent = '本回合结束';
+    $('overlayText').textContent = pen.length
+      ? `行动最慢的 ${pen.length} 位玩家本回合未能操作：\n${pen.join('、')}`
+      : '所有玩家都完成了行动，准备进入下一回合！';
+    updateCountdown(g);
+  } else if (g.phase === 'idle' && !dead) {
+    overlay.classList.remove('hidden');
+    $('overlayIcon').textContent = '⏳';
+    $('overlayTitle').textContent = '等待玩家进入';
+    $('overlayText').textContent = '有学生登录后会自动开始第一回合';
+    $('overlayCountdown').textContent = '';
+  } else {
+    overlay.classList.add('hidden');
+  }
+}
+
+function updateCountdown(g) {
+  if (!g.debriefUntil) return;
+  const left = Math.max(0, new Date(g.debriefUntil).getTime() - (Date.now() + serverOffset));
+  $('overlayCountdown').textContent = `${Math.ceil(left / 1000)} 秒后进入下一回合`;
+}
+setInterval(() => {
+  if (state && state.game.phase === 'debrief') updateCountdown(state.game);
+}, 500);
+
+function renderFireState(s) {
+  const btn = $('fireBtn');
+  const err = $('fireError');
+  const info = $('fireState');
+  err.textContent = '';
+  btn.textContent = actionMode === 'fly' ? '开始飞行' : '发射炮弹';
+  if (!s.me.alive) {
+    btn.disabled = true;
+    info.textContent = '你已被淘汰，无法操作';
+  } else if (s.game.testMode) {
+    btn.disabled = false;
+    info.textContent = '测试模式：可无限行动，不造成伤害';
+  } else if (s.game.phase !== 'playing') {
+    btn.disabled = true;
+    info.textContent = '当前不是行动阶段';
+  } else if (s.me.fired) {
+    btn.disabled = true;
+    info.textContent = '本回合已行动，等待其他玩家';
+  } else {
+    btn.disabled = false;
+    info.textContent = '每回合只能选择开炮或飞行其中一种行动';
+  }
+}
+
+function updateFormula() {
+  const a = parseFloat($('coefA').value);
+  const b = parseFloat($('coefB').value);
+  const c = parseFloat($('coefC').value);
+  const fmt = (n) => (Number.isFinite(n) ? n : '?');
+  $('formulaPreview').textContent = `y = ${fmt(a)}x² ${b >= 0 ? '+' : '−'} ${fmt(Math.abs(b))}x ${c >= 0 ? '+' : '−'} ${fmt(Math.abs(c))}`;
+  if (window.Game) window.Game.setPreview({ a, b, c, dir: direction, action: actionMode });
+}
+['coefA', 'coefB', 'coefC'].forEach((id) => $(id).addEventListener('input', updateFormula));
+$('actionGroup').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  actionMode = btn.dataset.action;
+  [...$('actionGroup').children].forEach((b) => b.classList.toggle('active', b === btn));
+  if (state) renderFireState(state);
+  updateFormula();
+});
+$('dirGroup').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-dir]');
+  if (!btn) return;
+  direction = Number(btn.dataset.dir);
+  [...$('dirGroup').children].forEach((b) => b.classList.toggle('active', b === btn));
+  updateFormula();
+});
+
+$('fireBtn').addEventListener('click', async () => {
+  const a = parseFloat($('coefA').value);
+  const b = parseFloat($('coefB').value);
+  const c = parseFloat($('coefC').value);
+  $('fireError').textContent = '';
+  if (![a, b, c].every(Number.isFinite)) {
+    $('fireError').textContent = '请填写完整的 a、b、c 数值';
+    return;
+  }
+  const btn = $('fireBtn');
+  btn.disabled = true;
+  btn.textContent = actionMode === 'fly' ? '飞行中…' : '发射中…';
+  const res = await rpc('pb_act', {
+    p_token: token, p_a: a, p_b: b, p_c: c, p_dir: direction, p_action: actionMode,
+  });
+  btn.textContent = actionMode === 'fly' ? '开始飞行' : '发射炮弹';
+  if (!res.ok) {
+    $('fireError').textContent = res.msg;
+    renderFireState(state);
+    return;
+  }
+  if (actionMode === 'fly') {
+    showToast(res.test ? '测试飞行完成（不造成伤害）' : '飞行完成，已移动到新位置');
+  } else {
+    showToast((res.blocked ? '炮弹被障碍物挡住了！' : '炮弹已发射！') + (res.hits.length ? ` 命中 ${res.hits.length} 人` : ''));
+  }
+  const fresh = await rpc('pb_tick', { p_token: token });
+  if (fresh.ok) {
+    state = fresh;
+    const shots = fresh.game.shots || [];
+    shots.filter((shot) => shot.at && (!lastShotAt || shot.at > lastShotAt))
+      .forEach((shot) => window.Game && window.Game.enqueueShot(shot));
+    if (shots.length) lastShotAt = shots[shots.length - 1].at || lastShotAt;
+    renderState(fresh);
+  }
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+/* ---------------- 老师设置 ---------------- */
+$('settingsBtn').addEventListener('click', () => {
+  $('settingsModal').classList.remove('hidden');
+  if (adminToken) checkAdminSession();
+});
+$('settingsClose').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+document.querySelector('.modal-backdrop').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+
+async function checkAdminSession() {
+  const res = await rpc('pb_get_state', { p_token: adminToken });
+  if (res.ok && res.role === 'admin') showAdminPanel();
+  else {
+    localStorage.removeItem(ADMIN_KEY);
+    adminToken = '';
+    $('adminPanel').classList.add('hidden');
+    $('adminLoginBox').classList.remove('hidden');
+  }
+}
+
+$('adminLoginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const user = $('adminUsername').value.trim();
+  const pass = $('adminPassword').value;
+  $('adminError').textContent = '';
+  const btn = $('adminSubmit');
+  btn.disabled = true;
+  btn.textContent = '验证中…';
+  const has = await rpc('pb_has_admin');
+  let res;
+  if (!has.ok) {
+    btn.disabled = false;
+    btn.textContent = '验证并进入';
+    $('adminError').textContent = has.msg;
+    return;
+  }
+  if (!has.data) {
+    res = await rpc('pb_admin_bootstrap', { p_username: user, p_password: pass });
+    if (res.ok) res = { ok: true, token: res.token };
+  } else {
+    res = await rpc('pb_admin_login', { p_username: user, p_password: pass });
+  }
+  btn.disabled = false;
+  btn.textContent = '验证并进入';
+  if (!res.ok) {
+    $('adminError').textContent = res.msg;
+    return;
+  }
+  adminToken = res.token;
+  localStorage.setItem(ADMIN_KEY, adminToken);
+  $('adminPassword').value = '';
+  showAdminPanel();
+  showToast('管理员登录成功');
+});
+
+async function showAdminPanel() {
+  $('adminLoginBox').classList.add('hidden');
+  $('adminPanel').classList.remove('hidden');
+  await loadStudents();
+}
+
+async function loadStudents() {
+  const res = await rpc('pb_get_state', { p_token: adminToken });
+  if (!res.ok) return;
+  const students = res.players || [];
+  $('studentCount').textContent = `${students.length} 人`;
+  const on = !!res.game.testMode;
+  $('toggleTestBtn').textContent = on ? '关闭测试' : '开启测试';
+  $('toggleTestBtn').classList.toggle('on', on);
+  $('studentRows').innerHTML = students.map((p) => `
+    <tr>
+      <td>${escapeHtml(p.name)}</td>
+      <td>${p.hp}</td>
+      <td>${p.alive ? '存活' : '淘汰'}</td>
+      <td>
+        <button class="mini-btn" data-op="edit" data-id="${p.id}" data-name="${escapeHtml(p.name)}">改</button>
+        <button class="mini-btn del" data-op="delete" data-id="${p.id}">删</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="4" class="muted">暂无学生，请在下方添加</td></tr>';
+}
+
+let editingId = null;
+$('studentRows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-op]');
+  if (!btn) return;
+  if (btn.dataset.op === 'edit') {
+    editingId = Number(btn.dataset.id);
+    $('newStudentName').value = btn.dataset.name;
+    $('newStudentPass').value = '';
+    $('newStudentPass').placeholder = '留空表示不修改密码';
+    $('addStudentBtn').textContent = '保存修改';
+    showCancelEdit();
+    $('newStudentName').focus();
+  } else if (btn.dataset.op === 'delete') {
+    if (!confirm(`确定删除学生「${btn.closest('tr').children[0].textContent}」吗？此操作不可恢复。`)) return;
+    const res = await rpc('pb_admin_op', {
+      p_token: adminToken, p_op: 'delete', p_id: Number(btn.dataset.id),
+      p_username: null, p_password: null,
+    });
+    showToast(res.msg);
+    await loadStudents();
+  }
+});
+
+function showCancelEdit() {
+  let cancel = $('cancelEditBtn');
+  if (!cancel) {
+    cancel = document.createElement('button');
+    cancel.id = 'cancelEditBtn';
+    cancel.className = 'btn btn-ghost btn-sm';
+    cancel.type = 'button';
+    cancel.textContent = '取消';
+    cancel.style.gridColumn = '1 / -1';
+    document.querySelector('.add-student').appendChild(cancel);
+    cancel.addEventListener('click', clearEdit);
+  }
+  cancel.classList.remove('hidden');
+}
+function clearEdit() {
+  editingId = null;
+  $('newStudentName').value = '';
+  $('newStudentPass').value = '';
+  $('newStudentPass').placeholder = '密码（至少 4 位）';
+  $('addStudentBtn').textContent = '添加';
+  const cancel = $('cancelEditBtn');
+  if (cancel) cancel.classList.add('hidden');
+}
+
+$('addStudentBtn').addEventListener('click', async () => {
+  const name = $('newStudentName').value.trim();
+  const pass = $('newStudentPass').value;
+  const res = await rpc('pb_admin_op', {
+    p_token: adminToken,
+    p_op: editingId ? 'update' : 'add',
+    p_id: editingId,
+    p_username: name,
+    p_password: pass,
+  });
+  showToast(res.msg);
+  if (res.ok) clearEdit();
+  await loadStudents();
+});
+
+$('resetGameBtn').addEventListener('click', async () => {
+  if (!confirm('确定重置游戏吗？所有学生将恢复满血，并重新随机地图。')) return;
+  const res = await rpc('pb_admin_op', {
+    p_token: adminToken, p_op: 'reset', p_id: null, p_username: null, p_password: null,
+  });
+  showToast(res.msg);
+  await loadStudents();
+  if (token && state) {
+    const fresh = await rpc('pb_tick', { p_token: token });
+    if (fresh.ok) {
+      state = fresh;
+      lastShotAt = '';
+      renderState(fresh);
+    }
+  }
+});
+
+$('toggleTestBtn').addEventListener('click', async () => {
+  const cur = await rpc('pb_get_state', { p_token: adminToken });
+  const enable = !(cur.ok && cur.game.testMode);
+  const res = await rpc('pb_admin_set_test', { p_token: adminToken, p_enabled: enable });
+  showToast(res.msg);
+  await loadStudents();
+  if (token && state) {
+    const fresh = await rpc('pb_tick', { p_token: token });
+    if (fresh.ok) {
+      state = fresh;
+      const shots = fresh.game.shots || [];
+      lastShotAt = shots.length ? (shots[shots.length - 1].at || '') : '';
+      renderState(fresh);
+    }
+  }
+});
+
+$('adminLogout').addEventListener('click', async () => {
+  await rpc('pb_logout', { p_token: adminToken });
+  localStorage.removeItem(ADMIN_KEY);
+  adminToken = '';
+  $('adminPanel').classList.add('hidden');
+  $('adminLoginBox').classList.remove('hidden');
+  clearEdit();
+});
+
+boot();
+
+
+/* 抛物线对战 — 战场绘制与动画 */
+(function () {
+  const canvas = document.getElementById('battlefield');
+  const ctx = canvas.getContext('2d');
+  const W = 1000;
+  const H = 650;
+  const COLORS = ['#4f6ef7', '#ff7a59', '#2fae7a', '#9b5de5', '#f4a261', '#2a9d8f', '#e76f51', '#457b9d'];
+  const SKIES = [
+    ['#a9d9ff', '#eaf7ff', '#7fa9d8'],
+    ['#ffd6a5', '#fff3e2', '#d99a67'],
+    ['#b9dbe8', '#f0f8fb', '#7fa9b8'],
+    ['#ffc6a5', '#ffeadb', '#d98f73'],
+    ['#c9d8ea', '#f2f6fa', '#8ea5bf'],
+  ];
+
+  let current = null;
+  let preview = { a: -0.0005, b: 0.35, c: 0, dir: -1, action: 'fire' };
+  let queue = [];
+  let effects = [];
+  let lastFrame = performance.now();
+
+  function sy(y) { return H - y; }
+
+  function colorFor(id) { return COLORS[((id || 1) - 1) % COLORS.length]; }
+
+  function samplePath(origin, p, maxT, step) {
+    const pts = [];
+    for (let t = 0; t <= maxT; t += step) {
+      const x = origin.x + p.dir * t;
+      const y = origin.y + p.c + p.b * t + p.a * t * t;
+      if (x < 0 || x > W || y < 0 || y > H) break;
+      pts.push({ x, y });
+    }
+    return pts;
+  }
+
+  function blockedIndex(pts, obstacles) {
+    for (let i = 0; i < pts.length; i++) {
+      for (const ob of obstacles || []) {
+        const dx = pts[i].x - ob.x;
+        const dy = pts[i].y - ob.y;
+        if (Math.sqrt(dx * dx + dy * dy) <= ob.r) return i;
+      }
+    }
+    return -1;
+  }
+
+  function draw() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    ctx.clearRect(0, 0, W, H);
+
+    const g = current && current.game;
+    const mapId = g ? (g.mapId || 0) : 0;
+    const sky = SKIES[mapId % SKIES.length];
+
+    // 天空
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, sky[0]);
+    skyGrad.addColorStop(1, sky[1]);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 太阳与云
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = '#fff8dc';
+    ctx.beginPath();
+    ctx.arc(830, 120, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#ffffff';
+    [[160, 110, 55], [300, 160, 38], [640, 85, 48]].forEach(([x, y, r]) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.8, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + r * 0.6, y - r * 0.35, r * 1.1, r * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    const terrain = g && g.terrain ? g.terrain : [];
+    const obstacles = g && g.obstacles ? g.obstacles : [];
+    const players = current && current.players ? current.players : [];
+    const me = current && current.me;
+
+    // 地形
+    if (terrain.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      terrain.forEach((pt) => ctx.lineTo(pt.x, sy(pt.y)));
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      const land = ctx.createLinearGradient(0, 180, 0, H);
+      land.addColorStop(0, sky[2]);
+      land.addColorStop(0.35, '#7d9c74');
+      land.addColorStop(1, '#425e46');
+      ctx.fillStyle = land;
+      ctx.fill();
+      ctx.beginPath();
+      terrain.forEach((pt, i) => (i ? ctx.lineTo(pt.x, sy(pt.y)) : ctx.moveTo(pt.x, sy(pt.y))));
+      ctx.strokeStyle = 'rgba(255,255,255,.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 障碍物
+    obstacles.forEach((ob, i) => {
+      const x = ob.x;
+      const y = sy(ob.y);
+      const r = ob.r;
+      const hp = ob.hp == null ? 100 : ob.hp;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let k = 0; k < 9; k++) {
+        const ang = (k / 9) * Math.PI * 2;
+        const rr = r * (0.82 + 0.18 * Math.sin(k * 2.7 + i));
+        const px = Math.cos(ang) * rr;
+        const py = Math.sin(ang) * rr;
+        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = hp < 50 ? '#8d7b72' : '#6e7b84';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,40,50,.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.4, -r * 0.3);
+      ctx.lineTo(r * 0.1, 0);
+      ctx.lineTo(-r * 0.2, r * 0.45);
+      ctx.stroke();
+      ctx.restore();
+      if (hp < 100) {
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.fillRect(x - r, y - r - 10, r * 2, 4);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(x - r, y - r - 10, r * 2 * hp / 100, 4);
+      }
+    });
+
+    // 轨迹预览（开炮 / 飞行）
+    const canPreview = me && me.alive && me.x != null && g &&
+      (g.testMode || (g.phase === 'playing' && !me.fired));
+    if (canPreview) {
+      const origin = { x: me.x, y: me.y };
+      const pts = samplePath(origin, preview, 1100, 4);
+      const cut = blockedIndex(pts, obstacles);
+      const shown = cut >= 0 ? pts.slice(0, cut + 1) : pts;
+      const isFly = preview.action === 'fly';
+      if (shown.length > 1) {
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = isFly ? 'rgba(90,230,175,.95)' : 'rgba(255,255,255,.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        shown.forEach((p, i) => (i ? ctx.lineTo(p.x, sy(p.y)) : ctx.moveTo(p.x, sy(p.y))));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = isFly ? 'rgba(47,174,122,.9)' : 'rgba(79,110,247,.85)';
+        for (let i = 0; i < shown.length; i += 8) {
+          ctx.beginPath();
+          ctx.arc(shown[i].x, sy(shown[i].y), 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (isFly) {
+          const end = shown[shown.length - 1];
+          ctx.strokeStyle = 'rgba(47,174,122,.95)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(end.x, sy(end.y), 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = '11px "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('落点', end.x, sy(end.y) - 18);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 历史炮弹轨迹（淡）
+    const shots = g && g.shots ? g.shots : [];
+    shots.slice(-5).forEach((shot) => {
+      if (!shot.points || shot.points.length < 2) return;
+      ctx.save();
+      ctx.globalAlpha = shot.kind === 'fly' ? 0.4 : 0.22;
+      ctx.strokeStyle = shot.kind === 'fly' ? '#2fae7a' : colorFor(players.find((p) => p.name === shot.player)?.id || 1);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      shot.points.forEach((p, i) => (i ? ctx.lineTo(p.x, sy(p.y)) : ctx.moveTo(p.x, sy(p.y))));
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 玩家
+    players.forEach((p) => {
+      if (p.x == null) return;
+      const x = p.x;
+      const y = sy(p.y);
+      const color = colorFor(p.id);
+      ctx.save();
+      ctx.globalAlpha = p.alive ? 1 : 0.35;
+      // 炮座
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 8, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 炮管
+      const dir = p.id === (me && me.id) && preview.dir ? preview.dir : 1;
+      ctx.strokeStyle = '#344054';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 2);
+      ctx.lineTo(x + dir * 15, y - 12);
+      ctx.stroke();
+      ctx.restore();
+
+      // 名牌与血条
+      ctx.fillStyle = 'rgba(20,30,50,.55)';
+      ctx.fillRect(x - 33, y - 42, 66, 15);
+      ctx.fillStyle = '#fff';
+      ctx.font = '11px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name.length > 7 ? p.name.slice(0, 6) + '…' : p.name, x, y - 31);
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(x - 28, y - 25, 56, 5);
+      ctx.fillStyle = p.hp <= 30 ? '#ef6c5a' : '#38c793';
+      ctx.fillRect(x - 28, y - 25, 56 * Math.max(0, p.hp) / 100, 5);
+      if (!p.alive) {
+        ctx.fillStyle = '#ff6b6b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('淘汰', x, y - 48);
+      }
+    });
+
+    // 动画中的炮弹
+    queue = queue.filter((anim) => {
+      const t = (now - anim.start) / anim.duration;
+      const pts = anim.shot.points || [];
+      if (!pts.length) return false;
+      const pos = Math.min(pts.length - 1, Math.floor(t * (pts.length - 1)));
+      const trail = pts.slice(0, pos + 1);
+      const isFly = anim.shot.kind === 'fly';
+      if (trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = isFly ? '#7cf0c0' : '#fff3b0';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        trail.forEach((p, i) => (i ? ctx.lineTo(p.x, sy(p.y)) : ctx.moveTo(p.x, sy(p.y))));
+        ctx.stroke();
+        ctx.restore();
+      }
+      const head = pts[pos];
+      ctx.save();
+      ctx.shadowColor = isFly ? '#2fae7a' : '#ffd166';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = isFly ? '#8ef2c4' : '#fff1a8';
+      ctx.beginPath();
+      ctx.arc(head.x, sy(head.y), 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (t >= 1) {
+        spawnEffects(anim.shot);
+        return false;
+      }
+      return true;
+    });
+
+    // 命中特效
+    effects = effects.filter((fx) => {
+      fx.life -= dt;
+      if (fx.life <= 0) return false;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, fx.life / 0.8);
+      ctx.fillStyle = fx.color;
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(fx.text, fx.x, fx.y - (1.2 - fx.life) * 34);
+      ctx.restore();
+      return true;
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  function spawnEffects(shot) {
+    if (shot.kind === 'fly' && shot.points && shot.points.length) {
+      const end = shot.points[shot.points.length - 1];
+      effects.push({ x: end.x, y: sy(end.y) - 30, text: shot.test ? '测试飞行' : '已降落', color: '#1d8c60', life: 1.2 });
+      return;
+    }
+    (shot.hits || []).forEach((hit) => {
+      const p = (current && current.players || []).find((x) => x.name === hit.name);
+      if (!p || p.x == null) return;
+      effects.push({ x: p.x, y: sy(p.y) - 50, text: `-${hit.damage} HP`, color: '#e5484d', life: 1.2 });
+    });
+    if (shot.blocked && shot.points && shot.points.length) {
+      const last = shot.points[shot.points.length - 1];
+      effects.push({ x: last.x, y: sy(last.y) - 12, text: '被阻挡', color: '#b45309', life: 1.2 });
+    }
+  }
+
+  window.Game = {
+    setPreview(p) { preview = Object.assign({}, preview, p); },
+    enqueueShot(shot) { queue.push({ shot, start: performance.now(), duration: 1700 }); },
+    render(s) { current = s; },
+  };
+
+  requestAnimationFrame(draw);
+})();
+
+</script>
+</body>
+</html>
