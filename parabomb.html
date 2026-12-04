@@ -217,14 +217,14 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
 
 /* ---------- 设置按钮与弹窗 ---------- */
 .settings-btn {
-  position: fixed; right: 22px; bottom: 22px; z-index: 40; width: 52px; height: 52px; border-radius: 50%;
-  display: grid; place-items: center; border: 3px solid #fff;
+  position: fixed; right: 14px; bottom: 14px; z-index: 40; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid #fff;
   background: linear-gradient(145deg, #ffd66b, #f0a83c);
-  box-shadow: 0 6px 0 #c98224, 0 12px 24px rgba(200, 130, 36, .35);
+  box-shadow: 0 3px 0 #c98224, 0 6px 14px rgba(200, 130, 36, .35);
   transition: transform .2s;
 }
 .settings-btn:hover { transform: rotate(45deg) scale(1.05); }
-.settings-btn svg { width: 24px; height: 24px; fill: #fff; }
+.settings-btn svg { width: 16px; height: 16px; fill: #fff; }
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(20, 32, 54, .52); backdrop-filter: blur(3px); }
 .modal-card {
@@ -406,8 +406,8 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
       </main>
     </section>
 
-    <!-- 右下角设置按钮：默认隐藏，老师通过网址加 ?admin=1 或双击标题处显示 -->
-    <button id="settingsBtn" class="settings-btn hidden" type="button" aria-label="设置" title="老师设置">
+    <!-- 右下角老师设置按钮（小图标） -->
+    <button id="settingsBtn" class="settings-btn" type="button" aria-label="设置" title="老师设置">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.5 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2h4l.4-2a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4L19.4 13ZM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg>
     </button>
 
@@ -911,13 +911,11 @@ function escapeHtml(s) {
 }
 
 /* ---------------- 老师设置 ---------------- */
-// 老师入口默认隐藏：网址带 ?admin=1 时显示；也可双击登录页标题显示
+// 双击登录页标题也可打开老师设置（右下角图标为常规入口）
 function revealAdminEntry() {
-  $('settingsBtn').classList.remove('hidden');
   $('settingsModal').classList.remove('hidden');
   if (adminToken) checkAdminSession();
 }
-if (searchParams.get('admin') === '1') $('settingsBtn').classList.remove('hidden');
 $('loginView').querySelector('.brand').addEventListener('dblclick', revealAdminEntry);
 $('settingsBtn').addEventListener('click', () => {
   $('settingsModal').classList.remove('hidden');
