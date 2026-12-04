@@ -26,7 +26,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
@@ -40,12 +41,13 @@ body {
 button, input { font-family: inherit; }
 button { cursor: pointer; }
 .hidden { display: none !important; }
-.view { display: none; min-height: 100vh; }
-.view.active { display: block; }
+/* 单屏布局：所有视图限制在一屏内，绝不出现上下滚动 */
+.view { display: none; height: 100vh; height: 100dvh; overflow: hidden; }
+.view.active { display: flex; flex-direction: column; }
 
 /* ---------- 登录页 ---------- */
 .login-bg {
-  position: relative; min-height: 100vh; display: grid; place-items: center; overflow: hidden;
+  position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden;
   background: radial-gradient(circle at 50% 30%, #ffffff 0%, #eaf2ff 60%, #dceafb 100%);
 }
 .login-bg::before {
@@ -103,7 +105,7 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
 
 /* ---------- 顶栏 HUD ---------- */
 .topbar {
-  min-height: 66px; padding: 10px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex: none; min-height: 54px; padding: 6px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: linear-gradient(180deg, #fffdf7, #fff6e4); border-bottom: 3px solid var(--gold);
   box-shadow: 0 4px 18px rgba(120, 92, 40, .08);
 }
@@ -123,35 +125,40 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
 
 /* ---------- 布局 ---------- */
 .game-layout {
-  display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 18px;
-  padding: 18px 22px 28px; max-width: 1740px; margin: 0 auto; align-items: start;
+  flex: 1; min-height: 0; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px;
+  padding: 10px 14px 12px; max-width: 1740px; width: 100%; margin: 0 auto;
 }
-.battle-panel { min-width: 0; }
+.battle-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .canvas-frame {
-  position: relative; border-radius: 24px; overflow: hidden;
-  border: 6px solid #fff; background: #bfe4ff;
-  box-shadow: 0 10px 0 #d8e5f4, 0 22px 50px rgba(45, 70, 110, .22);
+  position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden;
+  border-radius: 18px;
+  border: 4px solid #fff; background: #bfe4ff;
+  box-shadow: 0 6px 0 #d8e5f4, 0 14px 34px rgba(45, 70, 110, .22);
 }
-#battlefield { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 650; }
+/* 画布尺寸由 JS 按容器比例计算，这里只做基础约束 */
+#battlefield { display: block; max-width: 100%; max-height: 100%; }
 .battle-footer {
-  display: flex; justify-content: space-between; gap: 12px; padding: 12px 6px 0;
-  font-size: 12px; color: var(--muted); font-weight: 600;
+  flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 6px 4px 0;
+  font-size: 11.5px; color: var(--muted); font-weight: 600;
 }
 .network-status { color: var(--green-dark); font-weight: 800; white-space: nowrap; }
 .network-status.off { color: var(--red); }
 
 /* ---------- 侧栏 ---------- */
-.side-panel { display: flex; flex-direction: column; gap: 14px; }
+.side-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
 .panel-block {
   background: var(--paper); border: 2px solid #fff; border-radius: var(--radius);
   box-shadow: 0 6px 0 #e8e0d0, 0 12px 26px rgba(60, 70, 100, .08);
-  padding: 16px;
+  padding: 11px 13px;
 }
-.panel-title { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 900; margin-bottom: 12px; }
+.panel-title { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; margin-bottom: 8px; }
 .panel-title::before { content: '◆'; color: var(--gold-dark); margin-right: 7px; font-size: 11px; }
 .muted { color: var(--muted); font-size: 12px; font-weight: 600; }
 
-.player-list { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; padding-right: 3px; }
+.player-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 3px; }
+/* 单屏内隐藏规则块与冗长提示，把空间留给战场和控制台 */
+.rules-block, .hint { display: none !important; }
 .player-list::-webkit-scrollbar { width: 6px; }
 .player-list::-webkit-scrollbar-thumb { background: #d9e2f0; border-radius: 9px; }
 .player-row {
@@ -180,16 +187,16 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
 .hp-fill.low { background: linear-gradient(90deg, #ffc07a, #ef6c5a); }
 
 .formula-preview {
-  background: linear-gradient(180deg, #eef4ff, #e4edff); border: 2px solid #cfdcff; border-radius: 13px;
-  text-align: center; padding: 11px; font-size: 16px; font-weight: 900; color: #3554b8;
-  margin-bottom: 12px; font-variant-numeric: tabular-nums; box-shadow: inset 0 2px 6px rgba(255,255,255,.8);
+  background: linear-gradient(180deg, #eef4ff, #e4edff); border: 2px solid #cfdcff; border-radius: 11px;
+  text-align: center; padding: 7px; font-size: 15px; font-weight: 900; color: #3554b8;
+  margin-bottom: 8px; font-variant-numeric: tabular-nums; box-shadow: inset 0 2px 6px rgba(255,255,255,.8);
 }
-.input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.coef { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 900; }
+.input-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.coef { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 900; }
 .coef span { display: flex; justify-content: space-between; align-items: baseline; }
-.coef small { font-size: 10px; font-weight: 600; color: var(--muted); }
-.coef input { height: 40px; padding: 0 8px; font-size: 13px; text-align: center; font-weight: 700; }
-.dir-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
+.coef small { font-size: 9.5px; font-weight: 600; color: var(--muted); }
+.coef input { height: 36px; padding: 0 6px; font-size: 13px; text-align: center; font-weight: 700; }
+.dir-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 9px 0 7px; }
 .dir-label { font-size: 12px; font-weight: 900; }
 .segmented { display: flex; background: #eef2f8; padding: 3px; border-radius: 11px; gap: 3px; }
 .seg { border: none; background: transparent; padding: 7px 10px; font-size: 12px; font-weight: 800; border-radius: 8px; color: var(--muted); }
@@ -256,11 +263,24 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
   box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 80vw;
 }
 
+/* 平板竖屏 / 窄屏：战场在上，控制台压缩到底部，仍保持一屏不滚动 */
 @media (max-width: 1000px) {
-  .game-layout { grid-template-columns: 1fr; }
-  .side-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .topbar { padding: 10px 14px; }
+  .game-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px 10px; }
+  .side-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; overflow: visible; }
+  .player-list { max-height: 104px; flex: none; }
+  .topbar { padding: 5px 10px; min-height: 46px; }
   .topbar-logo { display: none; }
+  .chip { padding: 4px 9px; font-size: 11px; }
+  .panel-block { padding: 8px 10px; }
+  .login-card { padding: 22px 22px 18px; }
+  .brand { margin-bottom: 14px; }
+  .brand h1 { font-size: 22px; }
+}
+@media (max-width: 640px) {
+  .side-panel { grid-template-columns: 1fr; }
+  .player-list { max-height: 64px; }
+  .battle-footer { font-size: 10px; }
+  .who-chip { display: none; }
 }
 
 </style>
@@ -894,7 +914,7 @@ $('fireBtn').addEventListener('click', async () => {
   } else {
     showToast(res.warmup ? '试射炮弹已发射（不造成伤害，轨迹不保留）' : (res.blocked ? '炮弹被障碍物挡住了！' : '炮弹已发射！') + (res.hits.length ? ` 命中 ${res.hits.length} 人` : ''));
   }
-  if (res.shot && res.warmup && window.Game) window.Game.enqueueShot(res.shot);
+  if (res.shot && window.Game) window.Game.enqueueShot(res.shot);
   const fresh = await rpc('pb_tick', { p_token: token });
   if (fresh.ok) {
     state = fresh;
@@ -1130,6 +1150,11 @@ if (!isBridgeHost) {
   const ctx = canvas.getContext('2d');
   const W = 1000;
   const H = 650;
+  // 高 DPI：平板 / Retina 屏上提高画布分辨率，炮弹和轨迹不再因缩放而模糊消失
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const COLORS = ['#4f8cff', '#ff845e', '#42c98d', '#9b6cff', '#f5a623', '#20a8a0', '#ef6f8e', '#5c7cfa'];
   const THEMES = [
     { top: '#a8dcff', mid: '#e6f6ff', far: '#a7c9e8', near: '#86b3a0', grass: '#63bf78', dirt: '#8a6d4f', dirt2: '#5e4834' },
@@ -1527,7 +1552,7 @@ if (!isBridgeHost) {
     // 玩家坦克
     players.forEach((p) => drawTank(p, me && me.id === p.id, theme));
 
-    // 飞行中的炮弹
+    // 飞行中的炮弹（高对比度样式：深色外圈 + 亮色主体 + 白色描边 + 高光）
     queue = queue.filter((anim) => {
       const t = (now - anim.start) / anim.duration;
       const pts = anim.shot.points || [];
@@ -1537,21 +1562,32 @@ if (!isBridgeHost) {
       const isFly = anim.shot.kind === 'fly';
       if (trail.length > 1) {
         ctx.save();
-        ctx.strokeStyle = isFly ? '#9ff5cf' : '#fff1a8';
-        ctx.lineWidth = 3.4;
-        ctx.shadowColor = isFly ? '#2fae7a' : '#ffc94d';
-        ctx.shadowBlur = 12;
+        ctx.strokeStyle = isFly ? '#2fae7a' : '#ff5a2e';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = isFly ? '#6ef5be' : '#ffd166';
+        ctx.shadowBlur = 14;
         ctx.beginPath();
         trail.forEach((p, i) => (i ? ctx.lineTo(p.x, sy(p.y)) : ctx.moveTo(p.x, sy(p.y))));
         ctx.stroke();
         ctx.restore();
       }
       const head = pts[pos];
+      const hx = head.x, hy = sy(head.y);
       ctx.save();
-      ctx.shadowColor = isFly ? '#2fae7a' : '#ffd166';
-      ctx.shadowBlur = 22;
-      ctx.fillStyle = isFly ? '#b6ffe0' : '#fff3b0';
-      ctx.beginPath(); ctx.arc(head.x, sy(head.y), 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowColor = isFly ? '#1d7f58' : '#c42b18';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = isFly ? '#1d7f58' : '#b82713';
+      ctx.beginPath(); ctx.arc(hx, hy, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = isFly ? '#b6ffe0' : '#ff6a3d';
+      ctx.beginPath(); ctx.arc(hx, hy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(hx, hy, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.arc(hx - 3.2, hy - 3.2, 3.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       if (t >= 1) {
         spawnEffects(anim.shot);
@@ -1618,9 +1654,38 @@ if (!isBridgeHost) {
     });
   }
 
+  // 画布自适应容器：保持 1000:650 比例不拉伸，单屏内完整显示
+  function fitCanvas() {
+    const frame = canvas.parentElement;
+    const availW = frame.clientWidth;
+    const availH = frame.clientHeight;
+    if (!availW || !availH) return;
+    const ratio = W / H;
+    let w = availW, h = w / ratio;
+    if (h > availH) { h = availH; w = h * ratio; }
+    canvas.style.width = Math.floor(w) + 'px';
+    canvas.style.height = Math.floor(h) + 'px';
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(canvas.parentElement);
+  window.addEventListener('resize', fitCanvas);
+  window.addEventListener('orientationchange', fitCanvas);
+  requestAnimationFrame(fitCanvas);
+
+  // 炮弹动画去重：发射返回与 tick 轮询可能拿到同一发炮弹
+  const queuedKeys = new Set();
   window.Game = {
     setPreview(p) { preview = Object.assign({}, preview, p); },
-    enqueueShot(shot) { queue.push({ shot, start: performance.now(), duration: 1700 }); },
+    enqueueShot(shot) {
+      if (!shot || !shot.points || !shot.points.length) return;
+      const first = shot.points[0];
+      const last = shot.points[shot.points.length - 1];
+      const key = [shot.kind, shot.points.length, first.x.toFixed(1), first.y.toFixed(1), last.x.toFixed(1), last.y.toFixed(1)].join('|');
+      if (queuedKeys.has(key)) return;
+      queuedKeys.add(key);
+      setTimeout(() => queuedKeys.delete(key), 5000);
+      // 平板动画稍慢，飞行过程更容易看清
+      queue.push({ shot, start: performance.now(), duration: 2200 });
+    },
     render(s) { current = s; },
   };
 
