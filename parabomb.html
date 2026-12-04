@@ -313,6 +313,7 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
           <span id="roundChip" class="chip chip-blue">第 0 回合</span>
           <span id="mapChip" class="chip chip-purple">地图加载中</span>
           <span id="phaseChip" class="chip chip-green">准备中</span>
+          <span id="countdownChip" class="chip chip-orange">--</span>
           <span id="testChip" class="chip chip-orange hidden">测试模式</span>
         </div>
         <div class="topbar-right">
@@ -387,7 +388,7 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
                 <button type="button" class="seg" data-dir="1">向右 →</button>
               </div>
             </div>
-            <p class="hint">以自己为原点：x = 方向 × t，y = c + b·t + a·t²（t ≥ 0，|a| ≤ 0.05，a 取很小的负数即可打出远射）。<br>开炮：轨迹越接近对手中心伤害越高（正中最高 50 点），障碍会挡住炮弹并可被轰开。<br>飞行：沿同样轨迹移动到落点躲避炮击；每回合只能选择开炮或飞行其中一种行动。</p>
+            <p class="hint">以自己为原点：x = 方向 × t，y = c + b·t + a·t²（t ≥ 0，|a| ≤ 0.05）。<br>开炮：按轨迹与对手中心的距离衰减伤害（正中最高 50）。<br>飞行：沿同样轨迹移动到落点躲避炮击；每回合只能选择一种行动。</p>
             <div id="fireError" class="form-error" role="alert"></div>
             <button id="fireBtn" class="btn btn-primary btn-full" type="button">发射炮弹</button>
             <p id="fireState" class="fire-state">每回合每人只能发射一发炮弹</p>
@@ -396,10 +397,10 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
           <div class="panel-block rules-block">
             <div class="panel-title"><span>回合规则</span></div>
             <ul class="rules">
-              <li>每回合所有人各发射一发炮弹</li>
-              <li>当 90% 的存活玩家完成发射后回合结束</li>
-              <li>最晚的 10% 玩家来不及发射，本回合将被判罚</li>
-              <li>退出网页不影响位置，你仍会被炮弹击中</li>
+              <li>每局开始有 30 秒试射：可反复开炮，不造成伤害、轨迹不保留</li>
+              <li>之后每回合 15 秒，超时未开炮视为放弃本回合发射</li>
+              <li>每回合结束后展示 10 秒战绩：谁击中谁、各扣多少血</li>
+              <li>仅最后存活者获胜，老师可随时开始新对局</li>
             </ul>
           </div>
         </aside>
@@ -453,6 +454,7 @@ input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px
             </div>
             <button id="toggleTestBtn" class="btn btn-sm" type="button">开启测试</button>
           </div>
+          <button id="newSessionBtn" class="btn btn-primary btn-full" type="button">开始新对局（30秒试射 + 15秒回合）</button>
           <button id="resetGameBtn" class="btn btn-danger btn-full" type="button">重置游戏（全部满血 / 新地图）</button>
         </div>
       </div>
@@ -517,58 +519,76 @@ const isBridgeHost = searchParams.get('bridge') === '1';
 const onWorkBuddyDomain = /(^|\.)workbuddy\.(host|cn|link)$/.test(location.hostname);
 const isBridgeClient = !isBridgeHost && !onWorkBuddyDomain;
 
-let bridgeFrame = null;
-let bridgeReadyResolve = null;
-const bridgeReady = new Promise((resolve) => { bridgeReadyResolve = resolve; });
 const bridgePending = new Map();
 let bridgeSeq = 0;
+let bridgeSession = null;
 
-function ensureBridgeFrame() {
-  if (bridgeFrame) return;
-  bridgeFrame = document.createElement('iframe');
-  bridgeFrame.src = BRIDGE_HOST_URL;
-  bridgeFrame.setAttribute('aria-hidden', 'true');
-  bridgeFrame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;border:0;opacity:0;pointer-events:none';
-  bridgeFrame.addEventListener('load', () => { if (bridgeReadyResolve) bridgeReadyResolve(); });
-  document.body.appendChild(bridgeFrame);
-  window.addEventListener('message', (event) => {
-    const msg = event.data;
-    if (!msg || msg.__pbBridge !== 1 || msg.kind !== 'response') return;
-    const cb = bridgePending.get(msg.id);
-    if (!cb) return;
-    bridgePending.delete(msg.id);
-    cb(msg.result);
+window.addEventListener('message', (event) => {
+  const msg = event.data;
+  if (!msg || msg.__pbBridge !== 1 || msg.kind !== 'response') return;
+  const cb = bridgePending.get(msg.id);
+  if (!cb) return;
+  bridgePending.delete(msg.id);
+  cb(msg.result);
+});
+
+function createBridgeSession() {
+  const frame = document.createElement('iframe');
+  frame.src = BRIDGE_HOST_URL;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;border:0;opacity:0;pointer-events:none';
+  let resolveReady;
+  const ready = new Promise((resolve) => { resolveReady = resolve; });
+  frame.addEventListener('load', () => resolveReady());
+  document.body.appendChild(frame);
+  return { frame, ready };
+}
+
+function ensureBridgeSession() {
+  if (!bridgeSession) bridgeSession = createBridgeSession();
+  return bridgeSession;
+}
+
+function resetBridgeSession() {
+  if (bridgeSession && bridgeSession.frame.parentNode) {
+    bridgeSession.frame.parentNode.removeChild(bridgeSession.frame);
+  }
+  bridgeSession = null;
+}
+
+async function bridgeCall(name, params, timeout) {
+  const session = ensureBridgeSession();
+  const id = ++bridgeSeq;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      bridgePending.delete(id);
+      resolve({ ok: false, msg: '__bridge_timeout__' });
+    }, timeout);
+    bridgePending.set(id, (value) => { clearTimeout(timer); resolve(value); });
+    session.ready.then(() => {
+      try {
+        session.frame.contentWindow.postMessage(
+          { __pbBridge: 1, kind: 'request', id, name, params },
+          BRIDGE_HOST_ORIGIN
+        );
+      } catch (e) {
+        clearTimeout(timer);
+        bridgePending.delete(id);
+        resolve({ ok: false, msg: '__bridge_timeout__' });
+      }
+    });
   });
 }
 
 async function rpc(name, params = {}) {
   if (!isBridgeClient) return rpcDirect(name, params);
-  ensureBridgeFrame();
-  const id = ++bridgeSeq;
-  const result = await new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      bridgePending.delete(id);
-      resolve({ ok: false, msg: '云端连接超时，请确认网络可访问 WorkBuddy 后刷新页面' });
-    }, 25000);
-    bridgePending.set(id, (value) => { clearTimeout(timer); resolve(value); });
-    let sent = false;
-    const doSend = async () => {
-      await bridgeReady;
-      try {
-        bridgeFrame.contentWindow.postMessage(
-          { __pbBridge: 1, kind: 'request', id, name, params },
-          BRIDGE_HOST_ORIGIN
-        );
-        sent = true;
-      } catch (e) {
-        clearTimeout(timer);
-        bridgePending.delete(id);
-        resolve({ ok: false, msg: '云端窗口不可用，请刷新页面重试' });
-      }
-    };
-    doSend();
-  });
-  return result;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await bridgeCall(name, params, attempt === 0 ? 12000 : 10000);
+    if (!res || res.msg !== '__bridge_timeout__') return res;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    resetBridgeSession();
+  }
+  return { ok: false, msg: '云端暂时不可用（连接超时），请稍后重试，或直接使用 WorkBuddy 链接' };
 }
 
 if (isBridgeHost) {
@@ -684,16 +704,26 @@ async function refresh() {
   renderState(res);
 }
 
+function phaseLabel(g) {
+  if (g.testMode) return '测试中';
+  if (g.phase === 'warmup') return '30秒试射';
+  if (g.phase === 'playing') return `第 ${g.round} 回合`;
+  if (g.phase === 'debrief') return '战绩结算';
+  if (g.phase === 'ended') return '对局结束';
+  return '等待开始';
+}
+
 function renderState(s) {
   const g = s.game;
-  $('roundChip').textContent = `第 ${g.round} 回合`;
+  $('roundChip').textContent = g.phase === 'warmup' ? '试射准备' : `第 ${g.round} 回合`;
   $('mapChip').textContent = g.mapName || '未知地图';
-  $('phaseChip').textContent = g.testMode ? '测试中' : g.phase === 'playing' ? '发射中' : g.phase === 'debrief' ? '结算中' : '准备中';
+  $('phaseChip').textContent = phaseLabel(g);
   $('testChip').classList.toggle('hidden', !g.testMode);
   $('aliveCount').textContent = `${s.players.filter((p) => p.alive).length} 存活`;
   renderPlayers(s.players, s.me.id, s);
   renderOverlay(s);
   renderFireState(s);
+  updateCountdown(g);
   if (window.Game) window.Game.render(s);
 }
 
@@ -702,13 +732,13 @@ const g_testMode = (s) => !!(s && s.game && s.game.testMode);
 function renderPlayers(players, myId, s) {
   const box = $('playerList');
   if (!players.length) {
-    box.innerHTML = '<div class="muted" style="padding:8px 0">还没有学生账号，请联系老师添加。</div>';
+    box.innerHTML = '<div class="muted" style="padding:8px 0">老师开始新对局后，进入游戏的学生会出现在这里。</div>';
     return;
   }
   box.innerHTML = players.map((p) => {
     const color = COLORS[(p.id - 1) % COLORS.length];
     const isMe = p.id === myId;
-    const status = !p.alive ? '淘汰' : g_testMode(s) ? '测试中' : p.fired ? (p.action === 'fly' ? '已飞行' : '已发射') : p.penalized ? '判罚' : '待行动';
+    const status = !p.alive ? '淘汰' : g_testMode(s) ? '测试中' : p.fired ? (p.action === 'fly' ? '已飞行' : '已发射') : p.penalized ? '放弃发射' : '待发射';
     const initial = escapeHtml(String(p.name || '?').slice(0, 1).toUpperCase());
     return `<div class="player-row ${p.alive ? '' : 'dead'} ${isMe ? 'me' : ''}">
       <div class="avatar" style="--pc:${p.alive ? color : '#9aa7ba'}">${initial}</div>
@@ -725,36 +755,67 @@ function renderOverlay(s) {
   const dead = !s.me.alive;
   $('deadOverlay').classList.toggle('hidden', !dead);
   const overlay = $('roundOverlay');
-  if (g.testMode && !dead) {
-    overlay.classList.add('hidden');
-  } else if (g.phase === 'debrief' && !dead) {
+  const icon = $('overlayIcon');
+  const title = $('overlayTitle');
+  const text = $('overlayText');
+  if (dead) { overlay.classList.add('hidden'); return; }
+  if (g.testMode) { overlay.classList.add('hidden'); return; }
+  if (g.phase === 'warmup') {
     overlay.classList.remove('hidden');
-    const pen = g.penalizedNames || [];
-    $('overlayIcon').textContent = '🏁';
-    $('overlayTitle').textContent = '本回合结束';
-    $('overlayText').textContent = pen.length
-      ? `行动最慢的 ${pen.length} 位玩家本回合未能操作：\n${pen.join('、')}`
-      : '所有玩家都完成了行动，准备进入下一回合！';
-    updateCountdown(g);
-  } else if (g.phase === 'idle' && !dead) {
-    overlay.classList.remove('hidden');
-    $('overlayIcon').textContent = '⏳';
-    $('overlayTitle').textContent = '等待玩家进入';
-    $('overlayText').textContent = '有学生登录后会自动开始第一回合';
-    $('overlayCountdown').textContent = '';
-  } else {
-    overlay.classList.add('hidden');
+    icon.textContent = '🎯';
+    title.textContent = '30 秒试射准备';
+    text.innerHTML = '可反复调整二次函数并开炮测试轨迹。<br>试射不造成伤害，轨迹不会保留，炮弹发射后才会显示。';
+    return;
   }
+  if (g.phase === 'debrief') {
+    overlay.classList.remove('hidden');
+    icon.textContent = '📊';
+    title.textContent = `第 ${g.round} 回合战绩`;
+    const hits = g.debrief || [];
+    text.innerHTML = hits.length
+      ? hits.map((h) => `${escapeHtml(h.attacker)} → ${escapeHtml(h.victim)}　-${h.damage} HP`).join('<br>')
+      : '本回合无人命中。';
+    return;
+  }
+  if (g.phase === 'ended') {
+    overlay.classList.remove('hidden');
+    icon.textContent = '🏆';
+    title.textContent = `冠军：${escapeHtml(g.winner || '无')}`;
+    text.innerHTML = '对局结束，老师可在设置中开始新对局。';
+    $('overlayCountdown').textContent = '';
+    return;
+  }
+  if (g.phase === 'idle' || !g.sessionActive) {
+    overlay.classList.remove('hidden');
+    icon.textContent = '⏳';
+    title.textContent = '等待老师开始对局';
+    text.innerHTML = '老师点击右下角设置 → 开始新对局后，进入游戏的学生将出现在此战场。';
+    $('overlayCountdown').textContent = '';
+    return;
+  }
+  overlay.classList.add('hidden');
 }
 
 function updateCountdown(g) {
-  if (!g.debriefUntil) return;
-  const left = Math.max(0, new Date(g.debriefUntil).getTime() - (Date.now() + serverOffset));
-  $('overlayCountdown').textContent = `${Math.ceil(left / 1000)} 秒后进入下一回合`;
+  const chip = $('countdownChip');
+  if (!g) return;
+  if (g.testMode) { chip.textContent = '测试中'; return; }
+  let target = null;
+  let label = '';
+  if (g.phase === 'warmup') { target = g.warmupUntil; label = '试射'; }
+  else if (g.phase === 'playing') { target = g.phaseUntil; label = '回合'; }
+  else if (g.phase === 'debrief') { target = g.debriefUntil; label = '结算'; }
+  if (!target) {
+    chip.textContent = g.phase === 'ended' ? '已结束' : '--';
+    $('overlayCountdown').textContent = '';
+    return;
+  }
+  const left = Math.max(0, new Date(target).getTime() - (Date.now() + serverOffset));
+  const sec = Math.ceil(left / 1000);
+  chip.textContent = `${label} ${sec}s`;
+  $('overlayCountdown').textContent = g.phase === 'debrief' ? `${sec} 秒后进入下一回合` : '';
 }
-setInterval(() => {
-  if (state && state.game.phase === 'debrief') updateCountdown(state.game);
-}, 500);
+setInterval(() => { if (state) updateCountdown(state.game); }, 500);
 
 function renderFireState(s) {
   const btn = $('fireBtn');
@@ -768,9 +829,12 @@ function renderFireState(s) {
   } else if (s.game.testMode) {
     btn.disabled = false;
     info.textContent = '测试模式：可无限行动，不造成伤害';
+  } else if (s.game.phase === 'warmup') {
+    btn.disabled = false;
+    info.textContent = '试射阶段：可无限调整函数并开炮，不造成伤害';
   } else if (s.game.phase !== 'playing') {
     btn.disabled = true;
-    info.textContent = '当前不是行动阶段';
+    info.textContent = s.game.phase === 'debrief' ? '战绩结算中，请等待下一回合' : s.game.phase === 'ended' ? '对局已结束' : '等待老师开始对局';
   } else if (s.me.fired) {
     btn.disabled = true;
     info.textContent = '本回合已行动，等待其他玩家';
@@ -827,10 +891,11 @@ $('fireBtn').addEventListener('click', async () => {
     return;
   }
   if (actionMode === 'fly') {
-    showToast(res.test ? '测试飞行完成（不造成伤害）' : '飞行完成，已移动到新位置');
+    showToast(res.test || res.warmup ? '试飞完成（不造成伤害）' : '飞行完成，已移动到新位置');
   } else {
-    showToast((res.blocked ? '炮弹被障碍物挡住了！' : '炮弹已发射！') + (res.hits.length ? ` 命中 ${res.hits.length} 人` : ''));
+    showToast(res.warmup ? '试射炮弹已发射（不造成伤害，轨迹不保留）' : (res.blocked ? '炮弹被障碍物挡住了！' : '炮弹已发射！') + (res.hits.length ? ` 命中 ${res.hits.length} 人` : ''));
   }
+  if (res.shot && res.warmup && window.Game) window.Game.enqueueShot(res.shot);
   const fresh = await rpc('pb_tick', { p_token: token });
   if (fresh.ok) {
     state = fresh;
@@ -909,7 +974,7 @@ async function showAdminPanel() {
 async function loadStudents() {
   const res = await rpc('pb_get_state', { p_token: adminToken });
   if (!res.ok) return;
-  const students = res.players || [];
+  const students = res.students || [];
   $('studentCount').textContent = `${students.length} 人`;
   const on = !!res.game.testMode;
   $('toggleTestBtn').textContent = on ? '关闭测试' : '开启测试';
@@ -986,6 +1051,21 @@ $('addStudentBtn').addEventListener('click', async () => {
   showToast(res.msg);
   if (res.ok) clearEdit();
   await loadStudents();
+});
+
+$('newSessionBtn').addEventListener('click', async () => {
+  if (!confirm('确定开始新对局吗？所有学生将满血重生，先进行 30 秒试射准备。')) return;
+  const res = await rpc('pb_admin_start_session', { p_token: adminToken });
+  showToast(res.msg || '新对局已开始');
+  await loadStudents();
+  if (token && state) {
+    const fresh = await rpc('pb_tick', { p_token: token });
+    if (fresh.ok) {
+      state = fresh;
+      lastShotAt = '';
+      renderState(fresh);
+    }
+  }
 });
 
 $('resetGameBtn').addEventListener('click', async () => {
